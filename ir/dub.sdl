@@ -1,0 +1,3 @@
+name "ir"
+description "The circuit graph and the MLIR printer. Builds with stock D."
+targetType "library"

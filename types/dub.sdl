@@ -1,0 +1,5 @@
+name "types"
+description "Hardware types and the component base. Builds with stock D."
+targetType "library"
+
+dependency "daiku:ir" version="*"
