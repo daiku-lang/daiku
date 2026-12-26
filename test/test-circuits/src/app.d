@@ -1,7 +1,7 @@
 /**
  * Test runner which builds circuits and compares the results to reference files.
  *
- * The tests are divided into two groups:
+ * The tests are divided into three groups:
  *
  * $(UL
  *     $(LI `ir`: Circuits which are built using `daiku.ir`. These tests cover the graph,
@@ -9,6 +9,7 @@
  *     $(LI `glue`: Circuits which are built using `daiku.glue`, in the same way as compiled
  *         `@logic` code. The corresponding `@logic` code is part of the documentation of
  *         each test.)
+ *     $(LI `types`: Circuits which are written in the same way as by users of the library.)
  * )
  *
  * Every test is a module which provides a `build` function. The reference files are located
@@ -94,7 +95,7 @@ int main(string[] arguments)
     if (help.helpWanted)
     {
         defaultGetoptPrinter(
-            "Usage: test-circuits [options] [ir | glue | circuit...]", help.options);
+            "Usage: test-circuits [options] [ir | glue | types | circuit...]", help.options);
         return 0;
     }
 
@@ -155,7 +156,7 @@ int main(string[] arguments)
 private string[] checkFiles(string[] names)
 {
     string[] result;
-    foreach (group; ["ir", "glue"])
+    foreach (group; ["ir", "glue", "types"])
     {
         foreach (entry; dirEntries(buildPath(sourceDirectory, group), SpanMode.depth))
         {
@@ -298,7 +299,7 @@ private void checkNames(string finalMlir)
 private void simulate(string verilog, string testBench, string topName, string directory)
 {
     const objects = buildPath(directory, "obj");
-    const result = execute(["verilator", "--cc", "--exe", "--build", "-j", "4", "-Wall",
+    const result = execute(["verilator", "--cc", "--exe", "--build", "--assert", "-j", "4", "-Wall",
         "-Wno-DECLFILENAME", "--Mdir", objects, "--top-module", topName, "--prefix", "Vtop",
         verilog, testBench,
         // Disable optimizations, as compiling takes much longer than running the

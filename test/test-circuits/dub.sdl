@@ -1,6 +1,7 @@
 name "test-circuits"
 description "Tests of whole circuits through daiku public API."
 targetType "executable"
+dependency "daiku" path="../.."
 dependency "daiku:ir" path="../.."
 dependency "daiku:glue" path="../.."
 dependency "daiku:emitter" path="../.."

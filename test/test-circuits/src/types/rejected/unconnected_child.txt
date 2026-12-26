@@ -1,0 +1,2 @@
+src/types/rejected/unconnected_child.d(39): Error: input "a" of child "gate" of UnconnectedChild is driven twice
+src/types/rejected/unconnected_child.d(34): Error: input "b" of child "gate" of UnconnectedChild is never driven

@@ -1,0 +1,10 @@
+src/types/rejected/aggregate_assignment.d(41): Error: a struct or an array was assigned using `=` in a branch. Use `assign` instead
+src/types/rejected/aggregate_assignment.d(41): Error: a struct or an array was assigned using `=` in a branch. Use `assign` instead
+src/types/rejected/aggregate_assignment.d(28): Error: register "line[0]" of AggregateAssignment is part of a struct or an array which was assigned using `=`. Use `assign` instead
+src/types/rejected/aggregate_assignment.d(28): Error: register "line[1]" of AggregateAssignment is part of a struct or an array which was assigned using `=`. Use `assign` instead
+src/types/rejected/aggregate_assignment.d(29): Error: register "pair.left" of AggregateAssignment is part of a struct or an array which was assigned using `=`. Use `assign` instead
+src/types/rejected/aggregate_assignment.d(29): Error: register "pair.right" of AggregateAssignment is part of a struct or an array which was assigned using `=`. Use `assign` instead
+src/types/rejected/aggregate_assignment.d(28): Error: register "line[0]" of AggregateAssignment is never driven
+src/types/rejected/aggregate_assignment.d(28): Error: register "line[1]" of AggregateAssignment is never driven
+src/types/rejected/aggregate_assignment.d(29): Error: register "pair.left" of AggregateAssignment is never driven
+src/types/rejected/aggregate_assignment.d(29): Error: register "pair.right" of AggregateAssignment is never driven

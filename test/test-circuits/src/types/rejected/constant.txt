@@ -1,0 +1,3 @@
+src/types/rejected/constant.d(21): Error: constant 256 does not fit in UInt!8
+src/types/rejected/constant.d(23): Error: constant 300 does not fit in UInt!8
+src/types/rejected/constant.d(24): Error: constant -1 does not fit in UInt!8
