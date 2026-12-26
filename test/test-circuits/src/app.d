@@ -39,6 +39,7 @@ import std.process : execute, thisProcessID;
 import std.regex : ctRegex, matchFirst;
 import std.stdio : stderr, writeln;
 import std.string : lineSplitter;
+import std.typecons : No;
 
 import daiku.emitter.circt;
 import daiku.ir;
@@ -199,7 +200,7 @@ private string errorOf(Circuit each)
     {
         auto design = each.build();
         enforceValid(design);
-        printMlir(design);
+        printMlir(design, No.locations);
     }
     catch (DesignException exception)
     {
@@ -212,9 +213,9 @@ private void runAccepted(Circuit each, string directory, Options options)
 {
     auto design = each.build();
     enforceValid(design);
-    const mlir = printMlir(design);
-    enforce(mlir == printMlir(design), "printing twice gives different text");
-    enforce(mlir == printMlir(each.build()), "building twice gives different text");
+    const mlir = printMlir(design, No.locations);
+    enforce(mlir == printMlir(design, No.locations), "printing twice gives different text");
+    enforce(mlir == printMlir(each.build(), No.locations), "building twice gives different text");
     compare(each, ".mlir", mlir, directory, options);
 
     if (options.withoutTools)

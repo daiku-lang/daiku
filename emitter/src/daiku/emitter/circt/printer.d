@@ -16,6 +16,7 @@ import std.bigint : BigInt, toDecimalString;
 import std.conv : text;
 import std.format : formattedWrite;
 import std.range : empty;
+import std.typecons : Flag, No, Yes;
 
 import daiku.emitter.circt.names;
 import daiku.ir;
@@ -27,8 +28,13 @@ import daiku.mangle : mangle;
  * The design has to be valid, see `enforceValid`. The result only depends on the design, so
  * the same design always produces identical text.
  *
+ * If `firtool` is used to generate SystemVerilog code, it adds the source locations of all
+ * nodes as comments. They can be removed using `--lowering-options=locationInfoStyle=none`.
+ *
  * Params:
  *     design = the design to convert
+ *     locations = if `No.locations`, the text does not contain source locations. It does
+ *         then not change if lines are added to the source code.
  *
  * Returns:
  * The MLIR text for all components.
@@ -36,7 +42,7 @@ import daiku.mangle : mangle;
  * Throws:
  * `DesignException` if an external name is not valid.
  */
-string printMlir(Design design)
+string printMlir(Design design, Flag!"locations" locations = Yes.locations)
 {
     auto diagnostics = checkExternalNames(design);
     if (diagnostics.length != 0)
@@ -52,7 +58,7 @@ string printMlir(Design design)
         {
             output ~= "\n";
         }
-        auto printer = ComponentPrinter(&output, numbers, component);
+        auto printer = ComponentPrinter(&output, numbers, component, locations);
         printer.print();
     }
     return output[];
@@ -103,6 +109,10 @@ private struct ComponentPrinter
     // Numbers of all nodes without a reliable name. Indexed by node id.
     private uint[] numbers;
     private Component component;
+    private bool hasLocations;
+
+    // The location of the node which is currently being printed.
+    private SourceLocation location;
 
     // Name hints for nodes without a reliable name. Only used for lookup.
     private string[const Node] hints;
@@ -112,9 +122,9 @@ private struct ComponentPrinter
         string[] header;
         foreach (port; component.nodesOf!Port)
         {
-            header ~= port.direction == Direction.input
-                ? text("in %", nameOf(port), " : ", typeText(port.type))
-                : text("out ", nameOf(port), " : ", typeText(port.type));
+            const prefix = port.direction == Direction.input ? "in %" : "out ";
+            header ~= text(prefix, nameOf(port), " : ", typeText(port.type),
+                locationText(port.location));
         }
         output.formattedWrite!"hw.module @%s(%s) {\n"(
             moduleNameOf(component), header.join(", "));
@@ -132,9 +142,11 @@ private struct ComponentPrinter
         chooseHints(nodes);
         foreach (node; nodes)
         {
+            location = node.location;
             node.accept(this);
         }
 
+        location = SourceLocation.init;
         auto drivers = component.ports(Direction.output).map!(port => port.driver).array;
         if (drivers.empty)
         {
@@ -144,7 +156,21 @@ private struct ComponentPrinter
         {
             line("hw.output ", references(drivers), " : ", types(drivers));
         }
-        *output ~= "}\n";
+        output.formattedWrite!"}%s\n"(locationText(component.location));
+    }
+
+    /**
+     * Returns a location in MLIR syntax. If it is not specified, CIRCT would use the position
+     * in the MLIR text.
+     */
+    private string locationText(SourceLocation location)
+    {
+        if (!hasLocations)
+        {
+            return "";
+        }
+        return location.isKnown
+            ? text(" loc(", quoted(location.file), ":", location.line, ":0)") : " loc(unknown)";
     }
 
     /**
@@ -187,7 +213,7 @@ private struct ComponentPrinter
 
     private void line(Parts...)(Parts parts)
     {
-        output.formattedWrite!"  %s\n"(text(parts));
+        output.formattedWrite!"  %s%s\n"(text(parts), locationText(location));
     }
 
     /// Returns the text which refers to a value.
@@ -283,7 +309,8 @@ private struct ComponentPrinter
             case RegisterForm.undefined:
                 break;
             case RegisterForm.initOnly:
-                line("%", name, ".initial = seq.initial() {");
+                // The location is part of the closing line.
+                output.formattedWrite!"  %%%s.initial = seq.initial() {\n"(name);
                 line("  %value = hw.constant ",
                     constantText(register.type.width, register.initialValue));
                 line("  seq.yield %value : ", type);
@@ -396,4 +423,33 @@ private struct ComponentPrinter
                 break;
         }
     }
+}
+
+// Every line contains a location, unless they are disabled.
+unittest
+{
+    auto design = new Design();
+    auto component = design.addComponent("Register");
+    component.location = SourceLocation("a.d", 1);
+    auto domain = ClockDomain(component.addInput("clk", Scalar.clock));
+    auto y = component.addOutput("y", Scalar.bits(8));
+    y.location = SourceLocation("a.d", 2);
+    auto register = component.addInitOnlyRegister("r", y.type, domain, 5);
+    register.location = SourceLocation("a.d", 3);
+    y.driver = register;
+    register.driver = not(register);
+    register.driver.location = SourceLocation("b.d", 4);
+
+    assert(printMlir(design) ==
+`hw.module @Register(in %clk : !seq.clock loc(unknown), out y : i8 loc("a.d":2:0)) {
+  %r.initial = seq.initial() {
+    %value = hw.constant 5 : i8 loc("a.d":3:0)
+    seq.yield %value : i8 loc("a.d":3:0)
+  } : () -> !seq.immutable<i8> loc("a.d":3:0)
+  %r = seq.compreg sym @r %1, %clk initial %r.initial : i8 loc("a.d":3:0)
+  %0 = hw.constant -1 : i8 loc(unknown)
+  %1 = comb.xor %r, %0 : i8 loc("b.d":4:0)
+  hw.output %r : i8 loc(unknown)
+} loc("a.d":1:0)
+`);
 }
