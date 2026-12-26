@@ -1,0 +1,1 @@
+wire "r" of Bad has the same name as register "r" of Bad

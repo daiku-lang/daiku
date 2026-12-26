@@ -1,3 +1,5 @@
 name "ir"
-description "The circuit graph and the MLIR printer. Builds with stock D."
+description "Intermediate representation of digital circuits"
 targetType "library"
+
+dependency "daiku:util" version="*"

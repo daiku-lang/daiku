@@ -1,0 +1,5 @@
+name "glue"
+description "Runtime support for @logic code"
+targetType "library"
+
+dependency "daiku:ir" version="*"

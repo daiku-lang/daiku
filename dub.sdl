@@ -1,9 +1,9 @@
 name "daiku"
-description "A hardware description language based on D: the library"
-targetType "none"
+description "A hardware description language based on D"
+targetType "library"
 
-dependency "daiku:ir" version="*"
-dependency "daiku:types" version="*"
-
+subPackage "./util/"
+subPackage "./mangle/"
 subPackage "./ir/"
-subPackage "./types/"
+subPackage "./glue/"
+subPackage "./emitter/"

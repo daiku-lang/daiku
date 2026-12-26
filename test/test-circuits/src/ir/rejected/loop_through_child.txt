@@ -1,0 +1,1 @@
+combinational loop through input "a" of child "child" of Bad, output "y" of child "child" of Bad

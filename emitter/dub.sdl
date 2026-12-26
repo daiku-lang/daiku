@@ -1,0 +1,6 @@
+name "emitter"
+description "Code generation using CIRCT"
+targetType "library"
+
+dependency "daiku:ir" version="*"
+dependency "daiku:mangle" version="*"

@@ -1,0 +1,1 @@
+combinational loop through wire "w" of Bad, an expression (add)

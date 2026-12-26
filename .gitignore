@@ -3,3 +3,10 @@ build/
 *.o
 *.a
 dub.selections.json
+*-test-library
+/test/test-circuits/test-circuits
+
+# Agent files belong only into the workspace repository.
+AGENTS.md
+CLAUDE.md
+.claude/

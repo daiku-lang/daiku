@@ -1,0 +1,3 @@
+name "mangle"
+description "Name mangling for the generated SystemVerilog code"
+targetType "library"
