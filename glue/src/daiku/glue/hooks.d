@@ -22,15 +22,17 @@ import daiku.ir;
  *     condition = the condition, which has to be one bit wide
  *     thenBody = called to build the first branch
  *     elseBody = called to build the `else` branch. May be null.
+ *     location = position of the statement in the source code
  */
-void when(Value condition, scope void delegate() thenBody, scope void delegate() elseBody = null)
+void when(Value condition, scope void delegate() thenBody,
+    scope void delegate() elseBody = null, SourceLocation location = SourceLocation.init)
 {
     require(condition.type.isBit, text("a condition must be one bit, not ", condition.type));
     const statement = current.statementCount++;
-    current.buildBranch(condition, Branch(statement, true), thenBody);
+    current.buildBranch(condition, Branch(statement, true), location, thenBody);
     if (elseBody !is null)
     {
-        current.buildBranch(condition, Branch(statement, false), elseBody);
+        current.buildBranch(condition, Branch(statement, false), location, elseBody);
     }
 }
 
@@ -45,8 +47,9 @@ void when(Value condition, scope void delegate() thenBody, scope void delegate()
  * Params:
  *     place = the place to assign to
  *     value = the new value
+ *     location = position of the assignment in the source code
  */
-void drive(Place place, Value value)
+void drive(Place place, Value value, SourceLocation location = SourceLocation.init)
 {
     const component = currentComponent;
     bool isChildInput = false;
@@ -62,8 +65,8 @@ void drive(Place place, Value value)
     }
     if (!canDrive)
     {
-        current.report(text("component ", component.name, " cannot drive ",
-            describe(place)));
+        current.report(
+            text("component ", component.name, " cannot drive ", describe(place)), location);
         return;
     }
 
@@ -78,7 +81,7 @@ void drive(Place place, Value value)
     // `checkPaths` reports an error.
     auto driver = condition is null || previous is null
         ? value
-        : mux(condition, value, previous);
+        : select(condition, value, previous, location);
 
     if (place.kind == Kind.reg)
     {
@@ -93,7 +96,7 @@ void drive(Place place, Value value)
     auto known = current.assignmentsOf(place);
     if (isChildInput && known.paths.any!(existing => canCoincide(existing, path)))
     {
-        current.report(text(describe(place), " is driven twice"));
+        current.report(text(describe(place), " is driven twice"), location);
         return;
     }
     place.driver = driver;
@@ -111,8 +114,10 @@ void drive(Place place, Value value)
  *     domain = the clock domain in which the assertion is evaluated
  *     condition = value which has to be true
  *     message = description which is reported if the assertion fails
+ *     location = position of the assertion in the source code
  */
-Sink ensure(ClockDomain domain, Value condition, string message)
+Sink ensure(ClockDomain domain, Value condition, string message,
+    SourceLocation location = SourceLocation.init)
 {
     // The path condition has to be part of the asserted condition. If it was used as the
     // enable, it would be translated to `disable iff`, which uses the values after the
@@ -121,7 +126,9 @@ Sink ensure(ClockDomain domain, Value condition, string message)
     {
         condition = or(not(path), condition);
     }
-    return currentComponent.addAssertion(domain, condition, message);
+    auto sink = currentComponent.addAssertion(domain, condition, message);
+    sink.location = location;
+    return sink;
 }
 
 // Drivers can be set directly, both before and after regular assignments.

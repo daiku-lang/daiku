@@ -41,6 +41,7 @@ package struct Condition
 
     // The condition of the `if` statement.
     Value value;
+    SourceLocation location;
 
     // True if this branch and all enclosing branches are taken. The value is created on
     // demand.
@@ -89,9 +90,9 @@ package final class Elaboration
         design = new Design();
     }
 
-    void report(string message)
+    void report(string message, SourceLocation location = SourceLocation.init)
     {
-        diagnostics ~= Diagnostic(message);
+        diagnostics ~= Diagnostic(message, location);
     }
 
     /**
@@ -117,6 +118,12 @@ package final class Elaboration
         return combinedCondition(frames[$ - 1].conditions.length);
     }
 
+    private static Value ownCondition(ref Condition condition)
+    {
+        return condition.branch.taken
+            ? condition.value : located(not(condition.value), condition.location);
+    }
+
     private Value combinedCondition(size_t depth)
     {
         if (depth == 0)
@@ -127,12 +134,9 @@ package final class Elaboration
         if (conditions[depth - 1].combined is null)
         {
             Value outer = combinedCondition(depth - 1);
-            Value own = conditions[depth - 1].value;
-            if (!conditions[depth - 1].branch.taken)
-            {
-                own = not(own);
-            }
-            conditions[depth - 1].combined = outer is null ? own : and(outer, own);
+            Value own = ownCondition(conditions[depth - 1]);
+            conditions[depth - 1].combined = outer is null
+                ? own : located(and(outer, own), conditions[depth - 1].location);
         }
         return conditions[depth - 1].combined;
     }
@@ -147,10 +151,11 @@ package final class Elaboration
         build(component);
     }
 
-    void buildBranch(Value value, Branch branch, scope void delegate() build)
+    void buildBranch(Value value, Branch branch, SourceLocation location,
+        scope void delegate() build)
     {
         const frame = frames.length - 1;
-        frames[frame].conditions ~= Condition(branch, value);
+        frames[frame].conditions ~= Condition(branch, value, location);
         scope (exit)
         {
             frames[frame].conditions = frames[frame].conditions[0 .. $ - 1];
@@ -194,6 +199,19 @@ package final class Elaboration
             }
         }
     }
+}
+
+/// Sets the location of a value which was just created.
+package Value located(Value value, SourceLocation location)
+{
+    value.location = location;
+    return value;
+}
+
+/// Create a multiplexer.
+package Value select(Value condition, Value whenTrue, Value whenFalse, SourceLocation location)
+{
+    return located(mux(condition, whenTrue, whenFalse), location);
 }
 
 package Elaboration active;

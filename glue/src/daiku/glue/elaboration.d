@@ -81,13 +81,15 @@ Component elaborateTop(string declName, string typeMangle, scope void delegate(C
  *     declName = name of the component including all parameters, such as `Counter!8`
  *     typeMangle = the `mangleof` property of the D type, or null if there is none
  *     build = called to build the contents of the component
+ *     location = position of the instance in the source code
  *
  * Returns:
  * The new instance.
  */
-Instance elaborateChild(T)(string name, scope void delegate(Component) build)
+Instance elaborateChild(T)(string name, scope void delegate(Component) build,
+    SourceLocation location = SourceLocation.init)
 {
-    return elaborateChild(name, T.stringof, T.mangleof, build);
+    return elaborateChild(name, T.stringof, T.mangleof, build, location);
 }
 
 /// ditto
@@ -98,13 +100,13 @@ Instance elaborateChild(string name, string declName, scope void delegate(Compon
 
 /// ditto
 Instance elaborateChild(string name, string declName, string typeMangle,
-    scope void delegate(Component) build)
+    scope void delegate(Component) build, SourceLocation location = SourceLocation.init)
 {
     auto parent = currentComponent;
     if (current.path.length != 0)
     {
         current.report(text("child \"", name, "\" of ", parent.name,
-            " is created under a hardware condition"));
+            " is created under a hardware condition"), location);
     }
     auto component = parent.design.findComponent(declName, typeMangle);
     if (component is null)
@@ -112,7 +114,9 @@ Instance elaborateChild(string name, string declName, string typeMangle,
         component = parent.design.addComponent(declName, typeMangle);
         current.buildComponent(component, build);
     }
-    return parent.addInstance(name, component);
+    auto instance = parent.addInstance(name, component);
+    instance.location = location;
+    return instance;
 }
 
 // The outer design is active again after a nested elaboration.
