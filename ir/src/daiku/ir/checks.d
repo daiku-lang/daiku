@@ -125,24 +125,6 @@ private Diagnostic[] checkNames(Component component)
     return result;
 }
 
-/// Returns true if a declared value can be used by the logic in `component`.
-private bool isVisible(const Value value, const Component component)
-{
-    if (value.owner !is component)
-    {
-        return false;
-    }
-    switch (value.kind)
-    {
-        case Kind.port:
-            return (cast(const Port) value).direction == Direction.input;
-        case Kind.instancePort:
-            return (cast(const InstancePort) value).direction == Direction.output;
-        default:
-            return true;
-    }
-}
-
 /**
  * Check that a component does not use values of other components or designs. Every value is
  * reported only once.
@@ -159,7 +141,7 @@ private Diagnostic[] checkOperands(Component component)
         {
             const isForeign = !component.design.contains(operand);
             if (operand in reported
-                || (!isForeign && (operand.isComputed || isVisible(operand, component))))
+                || (!isForeign && (operand.isComputed || operand.owner is component)))
             {
                 return;
             }
@@ -257,7 +239,8 @@ private Diagnostic[] checkLoops(Design design)
                 {
                     continue;
                 }
-                if (source.kind == Kind.port)
+                auto port = cast(Port) source;
+                if (port !is null && port.direction == Direction.input)
                 {
                     inputs ~= portIndex[source.id];
                 }
@@ -379,4 +362,22 @@ unittest
     auto diagnostics = check(design);
     assert(diagnostics.length == 1);
     assert(diagnostics[0].message.startsWith("combinational loop"));
+}
+
+// An output can be used by the logic of its component. This can lead to a loop.
+unittest
+{
+    import daiku.ir.operations : not;
+    import daiku.ir.types : Scalar;
+
+    auto design = new Design();
+    auto component = design.addComponent("Component");
+    auto x = component.addOutput("x", Scalar.boolean);
+    auto y = component.addOutput("y", Scalar.boolean);
+    x.driver = component.addInput("a", Scalar.boolean);
+    y.driver = not(x);
+    assert(check(design).length == 0);
+
+    x.driver = not(y);
+    assert(check(design).length == 1);
 }

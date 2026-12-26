@@ -118,7 +118,7 @@ enum Direction
 
 /**
  * A port of a component as seen from inside of the component. Only output ports have a
- * driver.
+ * driver. An output can also be used as an operand, which yields the value of its driver.
  */
 final class Port : Place
 {
@@ -344,7 +344,8 @@ final class Sink : Node
 
 /**
  * A port of an instance as seen from the component which contains the instance. Only inputs
- * have a driver.
+ * have a driver. An input can also be used as an operand, which yields the value of its
+ * driver.
  */
 final class InstancePort : Place
 {

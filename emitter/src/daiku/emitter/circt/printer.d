@@ -191,12 +191,21 @@ private struct ComponentPrinter
     }
 
     /// Returns the text which refers to a value.
-    private string reference(const Value value)
+    private string reference(Value value)
     {
-        if (value.kind == Kind.instancePort)
+        // There is no name for outputs of a module or inputs of an instance in MLIR.
+        if (auto port = cast(Port) value)
         {
-            const port = cast(const InstancePort) value;
-            return text("%", nameOf(port.instance), ".", nameOf(port));
+            if (port.direction == Direction.output)
+            {
+                return reference(port.driver);
+            }
+        }
+        else if (auto port = cast(InstancePort) value)
+        {
+            return port.direction == Direction.input
+                ? reference(port.driver)
+                : text("%", nameOf(port.instance), ".", nameOf(port));
         }
         const name = nameOf(value);
         return name.length != 0 ? "%" ~ name : text("%", numbers[value.id]);
