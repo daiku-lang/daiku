@@ -20,7 +20,7 @@ import std.bigint : BigInt;
 
 import daiku.ir.design : activeDesign;
 import daiku.ir.node : Const, Operation, Value;
-import daiku.ir.types : Scalar;
+import daiku.ir.types : Scalar, ScalarKind;
 
 /// Create a constant. Negative values are encoded in two's complement.
 Const constant(Scalar type, BigInt value)
@@ -32,6 +32,40 @@ Const constant(Scalar type, BigInt value)
 Const constant(Scalar type, long value)
 {
     return activeDesign.constant(type, value);
+}
+
+/// Create a constant with the smallest value which can be represented by a type.
+Const minimum(Scalar type)
+{
+    return constant(type, isSigned(type) ? -(BigInt(1) << (type.width - 1)) : BigInt(0));
+}
+
+/// Create a constant with the largest value which can be represented by a type.
+Const maximum(Scalar type)
+{
+    const bits = isSigned(type) ? type.width - 1 : type.width;
+    return constant(type, (BigInt(1) << bits) - 1);
+}
+
+private bool isSigned(Scalar type)
+{
+    return type.kind == ScalarKind.signed;
+}
+
+// The value of a constant is stored without a sign.
+unittest
+{
+    import daiku.ir.design : Design;
+
+    new Design();
+    assert(minimum(Scalar.unsigned(8)).value == 0);
+    assert(maximum(Scalar.unsigned(8)).value == 255);
+    assert(minimum(Scalar.signed(8)).value == 128);
+    assert(maximum(Scalar.signed(8)).value == 127);
+    assert(minimum(Scalar.signed(1)).value == 1);
+    assert(maximum(Scalar.signed(1)).value == 0);
+    assert(maximum(Scalar.boolean).value == 1);
+    assert(maximum(Scalar.bits(100)).value == (BigInt(1) << 100) - 1);
 }
 
 /**
