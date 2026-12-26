@@ -1,1 +1,1 @@
-input "a" of Bad is driven from inside
+Error: input "a" of Bad is driven from inside

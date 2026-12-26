@@ -1,1 +1,1 @@
-child "child" of Bad is created under a hardware condition
+Error: child "child" of Bad is created under a hardware condition

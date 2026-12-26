@@ -1,2 +1,2 @@
-component Second has the same external name as component First: "Common"
-component common has the external name of component First
+Error: component Second has the same external name as component First: "Common"
+Error: component common has the external name of component First

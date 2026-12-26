@@ -1,1 +1,1 @@
-input "a" of child "child" of Bad is driven twice
+Error: input "a" of child "child" of Bad is driven twice

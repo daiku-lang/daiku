@@ -29,23 +29,23 @@ struct Diagnostic
     string message; ///
     SourceLocation location; ///
 
-    /// Returns the message. If the source location is known, it is prepended.
+    /// Returns the message in the format which is used by the D compiler.
     string toString() const
     {
         return location.isKnown
-            ? text(location.file, "(", location.line, "): ", message)
-            : message;
+            ? text(location.file, "(", location.line, "): Error: ", message)
+            : "Error: " ~ message;
     }
 }
 
 ///
 unittest
 {
-    assert(Diagnostic("count is never driven").toString() == "count is never driven");
+    assert(Diagnostic("count is never driven").toString() == "Error: count is never driven");
 
     auto location = SourceLocation("counter.d", 12);
     assert(Diagnostic("count is never driven", location).toString()
-        == "counter.d(12): count is never driven");
+        == "counter.d(12): Error: count is never driven");
 }
 
 /// Thrown if a design contains errors.

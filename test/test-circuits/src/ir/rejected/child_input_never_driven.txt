@@ -1,1 +1,1 @@
-input "a" of child "child" of Bad is never driven
+Error: input "a" of child "child" of Bad is never driven

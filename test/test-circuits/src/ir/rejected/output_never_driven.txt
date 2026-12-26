@@ -1,1 +1,1 @@
-output "y" of Bad is never driven
+Error: output "y" of Bad is never driven

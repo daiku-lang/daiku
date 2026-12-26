@@ -1,5 +1,5 @@
-component Bad cannot have the external name "my module"
-input "reg" of Bad cannot have the external name "reg"
-input "Signal" of Bad cannot have the external name "Signal": it is a keyword of VHDL
-input "ready_" of Bad cannot have the external name "ready_": it ends with an underscore, which VHDL does not allow
-input "rx_.valid" of Bad cannot have the external name "rx__valid": it has two underscores in a row, which VHDL does not allow
+Error: component Bad cannot have the external name "my module"
+Error: input "reg" of Bad cannot have the external name "reg"
+Error: input "Signal" of Bad cannot have the external name "Signal": it is a keyword of VHDL
+Error: input "ready_" of Bad cannot have the external name "ready_": it ends with an underscore, which VHDL does not allow
+Error: input "rx_.valid" of Bad cannot have the external name "rx__valid": it has two underscores in a row, which VHDL does not allow

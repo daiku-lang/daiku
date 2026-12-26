@@ -1,3 +1,3 @@
-input "rx_data" of Bad has the same external name as input "rx.data" of Bad: "rx_data"
-input "Start" of Bad has the same external name as input "start" of Bad: "Start"
-register "line_0" of Bad has the external name of input "line[0]" of Bad
+Error: input "rx_data" of Bad has the same external name as input "rx.data" of Bad: "rx_data"
+Error: input "Start" of Bad has the same external name as input "start" of Bad: "Start"
+Error: register "line_0" of Bad has the external name of input "line[0]" of Bad

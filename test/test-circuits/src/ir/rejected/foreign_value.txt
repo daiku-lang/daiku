@@ -1,1 +1,1 @@
-component Bad cannot use register "data" of Hidden
+Error: component Bad cannot use register "data" of Hidden

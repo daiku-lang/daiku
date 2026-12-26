@@ -1,1 +1,1 @@
-output "y" of Bad is not driven on every path
+Error: output "y" of Bad is not driven on every path

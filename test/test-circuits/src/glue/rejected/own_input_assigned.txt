@@ -1,1 +1,1 @@
-component Bad cannot drive input "a" of Bad
+Error: component Bad cannot drive input "a" of Bad

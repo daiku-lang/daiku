@@ -1,1 +1,1 @@
-component Bad uses input "a" of Other of another design
+Error: component Bad uses input "a" of Other of another design
