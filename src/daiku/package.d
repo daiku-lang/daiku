@@ -5,4 +5,5 @@
  */
 module daiku;
 
+public import daiku.operations;
 public import daiku.types;
