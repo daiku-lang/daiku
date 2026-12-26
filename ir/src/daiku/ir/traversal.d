@@ -51,7 +51,7 @@ Value[] computedValues(Component component)
     auto design = component.design;
     design.startWalk();
     Value[] result;
-    Node[] pending = component.nodes.dup;
+    Node[] pending = component.nodes.dup();
     while (pending.length != 0)
     {
         auto node = pending[$ - 1];

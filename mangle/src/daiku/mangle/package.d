@@ -278,7 +278,7 @@ private Part[] parseMangled(const(char)[] source, out size_t length)
                     return null;
                 }
                 result ~= Part(cast(PartKind) letter,
-                    source[position .. position + number].idup);
+                    source[position .. position + number].idup());
                 position += number;
                 break;
             default:
