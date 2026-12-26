@@ -52,6 +52,9 @@ package struct Frame
 {
     Component component;
     Condition[] conditions;
+
+    // The branches of all conditions, starting with the outermost one.
+    Branch[] path;
 }
 
 /**
@@ -101,12 +104,7 @@ package final class Elaboration
      */
     Branch[] path()
     {
-        Branch[] result;
-        foreach (condition; frames[$ - 1].conditions)
-        {
-            result ~= condition.branch;
-        }
-        return result;
+        return frames.length == 0 ? null : frames[$ - 1].path;
     }
 
     /**
@@ -116,6 +114,22 @@ package final class Elaboration
     Value pathCondition()
     {
         return combinedCondition(frames[$ - 1].conditions.length);
+    }
+
+    /// Returns a value which is true if all conditions starting at index `depth` hold.
+    Value conditionSince(size_t depth)
+    {
+        if (depth == 0)
+        {
+            return pathCondition;
+        }
+        Value result;
+        foreach (ref condition; frames[$ - 1].conditions[depth .. $])
+        {
+            auto own = ownCondition(condition);
+            result = result is null ? own : located(and(result, own), condition.location);
+        }
+        return result;
     }
 
     private static Value ownCondition(ref Condition condition)
@@ -155,10 +169,13 @@ package final class Elaboration
         scope void delegate() build)
     {
         const frame = frames.length - 1;
+        auto enclosing = frames[frame].path;
         frames[frame].conditions ~= Condition(branch, value, location);
+        frames[frame].path = enclosing ~ branch;
         scope (exit)
         {
             frames[frame].conditions = frames[frame].conditions[0 .. $ - 1];
+            frames[frame].path = enclosing;
         }
         build();
     }
@@ -231,6 +248,36 @@ package Elaboration current()
 Component currentComponent()
 {
     return current.frames[$ - 1].component;
+}
+
+/**
+ * Report an error in the design which is currently being built.
+ *
+ * Throws:
+ * `DesignException` if no design is being built.
+ */
+void reportError(string message, SourceLocation location)
+{
+    if (active is null)
+    {
+        throw new DesignException([Diagnostic(message, location)]);
+    }
+    active.report(message, location);
+}
+
+/**
+ * Returns all branches which enclose the current statement. In contrast to
+ * `Elaboration.path`, this function can also be used if no design is being built.
+ */
+package Branch[] currentPath()
+{
+    // Values can also be created at compile time, for example as the default value of a
+    // field.
+    if (__ctfe)
+    {
+        return null;
+    }
+    return active is null ? null : active.path;
 }
 
 /// Add a path to a list of paths and simplify the result.

@@ -19,4 +19,5 @@ module daiku.glue;
 
 public import daiku.glue.elaboration;
 public import daiku.glue.hooks;
-public import daiku.glue.state : currentComponent;
+public import daiku.glue.state : currentComponent, reportError;
+public import daiku.glue.variable;
