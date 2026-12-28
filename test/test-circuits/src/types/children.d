@@ -5,7 +5,6 @@
 module types.children;
 
 import daiku;
-import daiku.ir : Design;
 
 import types.counter : Counter;
 

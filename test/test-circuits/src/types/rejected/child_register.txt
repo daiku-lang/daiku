@@ -1,2 +1,2 @@
-src/types/rejected/child_register.d(42): Error: component ChildRegister cannot drive register "state" of Inner
-src/types/rejected/child_register.d(41): Error: component ChildRegister cannot use register "state" of Inner
+src/types/rejected/child_register.d(41): Error: component ChildRegister cannot drive register "state" of Inner
+src/types/rejected/child_register.d(40): Error: component ChildRegister cannot use register "state" of Inner

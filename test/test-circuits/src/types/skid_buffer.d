@@ -2,7 +2,6 @@
 module types.skid_buffer;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Stream(T)
 {

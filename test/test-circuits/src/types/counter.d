@@ -2,7 +2,6 @@
 module types.counter;
 
 import daiku;
-import daiku.ir : Design;
 
 final class Counter(uint Width = 8) : Component
 {

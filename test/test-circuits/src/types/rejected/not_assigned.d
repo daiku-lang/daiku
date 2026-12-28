@@ -2,7 +2,6 @@
 module types.rejected.not_assigned;
 
 import daiku;
-import daiku.ir : Design;
 
 final class NotAssigned : Component
 {

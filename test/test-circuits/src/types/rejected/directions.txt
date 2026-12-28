@@ -1,2 +1,2 @@
-src/types/rejected/directions.d(20): Error: component Directions cannot drive input "a" of Directions
-src/types/rejected/directions.d(22): Error: output "x" of Directions can not be read
+src/types/rejected/directions.d(19): Error: component Directions cannot drive input "a" of Directions
+src/types/rejected/directions.d(21): Error: output "x" of Directions can not be read

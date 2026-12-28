@@ -2,7 +2,6 @@
 module types.locals;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Result
 {

@@ -2,7 +2,6 @@
 module types.rejected.handshake_loop;
 
 import daiku;
-import daiku.ir : Design;
 
 import types.bundle_functions : Stream;
 

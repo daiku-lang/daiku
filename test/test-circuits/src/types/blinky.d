@@ -2,7 +2,6 @@
 module types.blinky;
 
 import daiku;
-import daiku.ir : Design;
 
 final class Blinky(uint ClockHz = 12_000_000, uint BlinkHz = 2) : Component
 {

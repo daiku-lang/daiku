@@ -1,1 +1,1 @@
-src/types/rejected/handshake_loop.d(13): Error: combinational loop through output "source.ready" of HandshakeLoop, an expression (xor), an expression (and)
+src/types/rejected/handshake_loop.d(12): Error: combinational loop through output "source.ready" of HandshakeLoop, an expression (xor), an expression (and)

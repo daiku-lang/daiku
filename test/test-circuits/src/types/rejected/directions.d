@@ -2,7 +2,6 @@
 module types.rejected.directions;
 
 import daiku;
-import daiku.ir : Design;
 
 final class Directions : Component
 {

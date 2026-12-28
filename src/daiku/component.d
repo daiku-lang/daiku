@@ -20,7 +20,7 @@ import daiku.operations;
 import daiku.types;
 import daiku.value;
 
-public import daiku.ir : ResetStyle;
+public import daiku.ir : Design, ResetStyle;
 
 ///
 unittest

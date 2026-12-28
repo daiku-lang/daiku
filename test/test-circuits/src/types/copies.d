@@ -5,7 +5,6 @@
 module types.copies;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Pair
 {

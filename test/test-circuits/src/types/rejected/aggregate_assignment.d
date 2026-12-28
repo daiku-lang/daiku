@@ -5,7 +5,6 @@
 module types.rejected.aggregate_assignment;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Pair
 {

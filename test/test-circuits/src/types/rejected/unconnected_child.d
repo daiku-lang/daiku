@@ -2,7 +2,6 @@
 module types.rejected.unconnected_child;
 
 import daiku;
-import daiku.ir : Design;
 
 final class Gate : Component
 {

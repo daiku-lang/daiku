@@ -5,7 +5,6 @@
 module types.bundle_functions;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Stream(T)
 {

@@ -2,7 +2,6 @@
 module types.operators;
 
 import daiku;
-import daiku.ir : Design;
 
 final class Operators : Component
 {

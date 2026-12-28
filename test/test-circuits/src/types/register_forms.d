@@ -2,7 +2,6 @@
 module types.register_forms;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Pair
 {

@@ -2,7 +2,6 @@
 module types.rejected.child_register;
 
 import daiku;
-import daiku.ir : Design;
 
 final class Inner : Component
 {

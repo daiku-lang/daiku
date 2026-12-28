@@ -2,7 +2,6 @@
 module types.delay;
 
 import daiku;
-import daiku.ir : Design;
 
 struct Sample
 {
