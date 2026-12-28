@@ -1,7 +1,7 @@
 /**
  * Attributes for the fields of components and ports.
  */
-module daiku.attribute;
+module daiku.core.attribute;
 
 /**
  * Direction of a port.

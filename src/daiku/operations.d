@@ -9,10 +9,10 @@ module daiku.operations;
 
 import std.conv : text;
 
+import daiku.core.types;
+import daiku.core.value;
 import daiku.glue;
 import daiku.ir;
-import daiku.types;
-import daiku.value;
 
 /**
  * Logical operations on truth values.

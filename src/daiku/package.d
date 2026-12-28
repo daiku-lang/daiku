@@ -5,7 +5,7 @@
  */
 module daiku;
 
-public import daiku.attribute;
-public import daiku.component;
+public import daiku.core.attribute;
+public import daiku.core.component;
 public import daiku.operations;
-public import daiku.types;
+public import daiku.core.types;

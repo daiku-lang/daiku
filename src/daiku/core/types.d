@@ -13,12 +13,12 @@
  * Only operators which D allows to overload are provided by the types. All other
  * operations, such as comparisons, are functions in `daiku.operations`.
  */
-module daiku.types;
+module daiku.core.types;
 
 import std.traits : isIntegral;
 
+import daiku.core.value;
 import daiku.ir;
-import daiku.value;
 
 /// Unsigned number which is `N` bits wide.
 struct UInt(uint N)
@@ -85,7 +85,7 @@ struct Bool
     mixin HardwareValue!(Scalar.boolean);
 }
 
-/// Clock signal. See `daiku.component.Clk`, which also contains a reset signal.
+/// Clock signal. See `daiku.core.component.Clk`, which also contains a reset signal.
 struct ClockSignal
 {
     mixin HardwareValue!(Scalar.clock);
@@ -182,7 +182,7 @@ private mixin template HardwareValue(Scalar type)
     /// The number of bits.
     enum uint width = type.width;
 
-    package enum Scalar hardwareType = type;
+    package(daiku) enum Scalar hardwareType = type;
     package Handle handle;
 
     /// Construct a constant.
@@ -198,14 +198,14 @@ private mixin template HardwareValue(Scalar type)
         handle = other.handle;
     }
 
-    package static typeof(this) fromNode(Value node)
+    package(daiku) static typeof(this) fromNode(Value node)
     {
         typeof(this) result;
         result.handle.setNode(node);
         return result;
     }
 
-    package Value read(SourceLocation location)
+    package(daiku) Value read(SourceLocation location)
     {
         return handle.read(hardwareType, location);
     }
@@ -293,7 +293,7 @@ private mixin template Operators(bool isNumber)
 }
 
 /// Convert an operand to the type which is required by the other operand.
-package Value toOperand(T, U)(U operand, string operation, string file, size_t line)
+package(daiku) Value toOperand(T, U)(U operand, string operation, string file, size_t line)
 {
     static if (is(U == T))
     {

@@ -8,17 +8,17 @@
  * The function `elaborate` builds the circuit of a component. It creates all ports,
  * registers and instances and then calls `update` once.
  */
-module daiku.component;
+module daiku.core.component;
 
 import std.conv : text;
 import std.traits : hasUDA, isAbstractClass;
 
-import daiku.attribute;
+import daiku.core.attribute;
+import daiku.core.types;
+import daiku.core.value;
 import daiku.glue;
 import daiku.ir;
 import daiku.operations;
-import daiku.types;
-import daiku.value;
 
 public import daiku.ir : Design, ResetStyle;
 
