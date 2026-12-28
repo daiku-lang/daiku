@@ -1,5 +1,5 @@
-src/types/rejected/not_assigned.d(28): Error: a variable is read before it is assigned
-src/types/rejected/not_assigned.d(32): Error: a variable is read, but not assigned on every path
-src/types/rejected/not_assigned.d(13): Error: output "sometimes" of NotAssigned is not driven on every path
-src/types/rejected/not_assigned.d(12): Error: output "never" of NotAssigned is never driven
-src/types/rejected/not_assigned.d(19): Error: register "forgotten" of NotAssigned is never driven
+src/types/rejected/not_assigned.d(29): Error: a variable is read before it is assigned
+src/types/rejected/not_assigned.d(33): Error: a variable is read, but not assigned on every path
+src/types/rejected/not_assigned.d(14): Error: output "sometimes" of NotAssigned is not driven on every path
+src/types/rejected/not_assigned.d(13): Error: output "never" of NotAssigned is never driven
+src/types/rejected/not_assigned.d(20): Error: register "forgotten" of NotAssigned is never driven

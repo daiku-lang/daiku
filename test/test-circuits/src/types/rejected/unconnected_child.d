@@ -16,7 +16,7 @@ final class Gate : Component
 
     override void update()
     {
-        port.y = and(port.a, port.b);
+        port.y = port.a.opHardwareBinary!"&&"(port.b);
     }
 }
 

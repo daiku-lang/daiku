@@ -1,4 +1,9 @@
-/// Constants which can not be represented by the type.
+/**
+ * Numbers which can not be represented by the type.
+ *
+ * The Daiku compiler already rejects such constants at compile time. This test therefore uses
+ * variables.
+ */
 module types.rejected.constant;
 
 import daiku;
@@ -17,10 +22,12 @@ final class Constant : Component
 
     override void update()
     {
-        port.y = 256;
+        int tooLarge = 256;
+        int negative = -1;
+        port.y = tooLarge;
         port.z = port.a
-            + 300;
-        port.equal = eq(port.a, -1);
+            + tooLarge;
+        port.equal = port.a.opHardwareBinary!"=="(negative);
     }
 }
 

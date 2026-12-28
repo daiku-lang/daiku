@@ -2,6 +2,7 @@
 module types.rejected.not_assigned;
 
 import daiku;
+import daiku.core.hooks;
 
 final class NotAssigned : Component
 {
@@ -20,13 +21,13 @@ final class NotAssigned : Component
 
     override void update()
     {
-        when(port.s, {
+        ifElse(port.s, {
             port.sometimes = true;
         });
 
         UInt!4 variable;
         port.array[0] = variable;
-        when(port.s, {
+        ifElse(port.s, {
             variable = 1;
         });
         port.array[1] = addWrap(

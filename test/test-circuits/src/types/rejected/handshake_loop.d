@@ -16,7 +16,7 @@ final class HandshakeLoop : Component
 
     override void update()
     {
-        port.source.ready = not(port.source.fire());
+        port.source.ready = port.source.fire().opHardwareUnary!"!"();
     }
 }
 

@@ -2,6 +2,7 @@
 module types.delay;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Sample
 {
@@ -24,12 +25,12 @@ final class Delay(T, uint Stages) : Component
 
     override void update()
     {
-        line[0].assign(port.data);
+        assign(line[0], port.data);
         static foreach (i; 1 .. Stages)
         {
-            line[i].assign(line[i - 1]);
+            assign(line[i], line[i - 1]);
         }
-        port.delayed.assign(line[Stages - 1]);
+        assign(port.delayed, line[Stages - 1]);
     }
 }
 

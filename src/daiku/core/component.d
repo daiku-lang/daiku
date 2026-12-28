@@ -118,7 +118,7 @@ Design elaborate(Top : Component)(ResetStyle resetStyle = ResetStyle.sync)
  * producer, `source` is assigned to `sink`. All other signals are assigned in the opposite
  * direction.
  */
-void connect(T)(ref T sink, ref T source, string file = __FILE__, size_t line = __LINE__)
+package void connect(T)(ref T sink, ref T source, string file, size_t line)
     if (containsBundle!T)
 {
     static if (is(T : E[size], E, size_t size))
@@ -885,7 +885,7 @@ private void checkBindings(Binding[] bindings)
         {
             reportError(describe(binding.place)
                 ~ " is part of a struct or an array which was assigned using `=`."
-                ~ " Use `assign` instead",
+                ~ " This is only possible in a `@logic` function",
                 binding.place.location);
         }
     }

@@ -5,6 +5,7 @@
 module types.bundle_functions;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Stream(T)
 {
@@ -15,7 +16,7 @@ struct Stream(T)
     /// Returns true if data is transferred at the next clock edge.
     Bool fire()
     {
-        return and(valid, ready);
+        return valid.opHardwareBinary!"&&"(ready);
     }
 }
 
@@ -34,13 +35,13 @@ final class Producer : Component
 
     override void update()
     {
-        when(port.numbers.fire(), {
+        ifElse(port.numbers.fire(), {
             next = addWrap(next, 1);
         });
         // Assigned after the function is called.
         port.numbers.data = next;
-        port.numbers.valid = ne(next.slice!(0, 2), 3);
-        when(eq(next.slice!(0, 2), 3), {
+        port.numbers.valid = next.opHardwareSlice!(0, 2)().opHardwareBinary!"!="(3);
+        ifElse(next.opHardwareSlice!(0, 2)().opHardwareBinary!"=="(3), {
             next = addWrap(next, 1);
         });
     }
@@ -62,7 +63,7 @@ final class Consumer : Component
     override void update()
     {
         port.numbers.ready = port.enable;
-        when(port.numbers.fire(), {
+        ifElse(port.numbers.fire(), {
             port.sum = addWrap(port.sum, port.numbers.data);
         });
     }
@@ -88,10 +89,10 @@ final class BundleFunctions : Component
         producer.port.clk = port.clk;
         consumer.port.clk = port.clk;
         consumer.port.enable = port.enable;
-        when(consumer.port.numbers.fire(), {
+        ifElse(consumer.port.numbers.fire(), {
             port.count = addWrap(port.count, 1);
         });
-        consumer.port.numbers.connect(producer.port.numbers);
+        assign(consumer.port.numbers, producer.port.numbers);
         port.sum = consumer.port.sum;
     }
 }

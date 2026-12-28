@@ -18,7 +18,7 @@ final class Directions : Component
     {
         port.a = true;
         port.x = port.a;
-        port.y = not(port.x);
+        port.y = port.x.opHardwareUnary!"!"();
     }
 }
 

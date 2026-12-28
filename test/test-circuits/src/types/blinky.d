@@ -2,6 +2,7 @@
 module types.blinky;
 
 import daiku;
+import daiku.core.hooks;
 
 final class Blinky(uint ClockHz = 12_000_000, uint BlinkHz = 2) : Component
 {
@@ -21,7 +22,7 @@ final class Blinky(uint ClockHz = 12_000_000, uint BlinkHz = 2) : Component
 
     override void update()
     {
-        when(eq(timer, Period - 1), {
+        ifElse(timer.opHardwareBinary!"=="(Period - 1), {
             timer = 0;
             level = ~level;
         }, {

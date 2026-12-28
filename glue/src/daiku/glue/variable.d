@@ -149,7 +149,8 @@ struct Variable
         }
         else if (!isValid)
         {
-            error = "a struct or an array was assigned using `=` in a branch. Use `assign` instead";
+            error = "a struct or an array was assigned using `=` in a branch. This is only possible"
+                ~ " in a `@logic` function";
         }
         if (error is null)
         {
@@ -267,5 +268,5 @@ unittest
         auto other = outer.copy();
         drive(y, other.read(word, nowhere));
     })) == "Error: a struct or an array was assigned using `=` in a branch."
-        ~ " Use `assign` instead");
+        ~ " This is only possible in a `@logic` function");
 }

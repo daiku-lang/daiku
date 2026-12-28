@@ -17,7 +17,7 @@ final class Inner : Component
 
     override void update()
     {
-        state = not(state);
+        state = state.opHardwareUnary!"!"();
         port.y = state;
     }
 }
@@ -37,7 +37,7 @@ final class ChildRegister : Component
     override void update()
     {
         inner.port.clk = port.clk;
-        port.y = not(inner.state);
+        port.y = inner.state.opHardwareUnary!"!"();
         inner.state = true;
     }
 }

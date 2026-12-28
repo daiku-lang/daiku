@@ -2,6 +2,7 @@
 module types.skid_buffer;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Stream(T)
 {
@@ -32,22 +33,22 @@ final class SkidBuffer(T) : Component
 
     override void update()
     {
-        port.source.ready = not(spare);
+        port.source.ready = spare.opHardwareUnary!"!"();
         port.sink.valid = valid;
         port.sink.data = data;
 
-        Bool accept = and(port.source.valid, not(spare));
+        Bool accept = port.source.valid.opHardwareBinary!"&&"(spare.opHardwareUnary!"!"());
 
         // The output register is free.
-        Bool advance = or(not(valid), port.sink.ready);
+        Bool advance = valid.opHardwareUnary!"!"().opHardwareBinary!"||"(port.sink.ready);
 
-        when(advance, {
-            when(spare, {
+        ifElse(advance, {
+            ifElse(spare, {
                 data = held;
                 valid = true;
                 spare = false;
             }, {
-                when(accept, {
+                ifElse(accept, {
                     data = port.source.data;
                     valid = true;
                 }, {
@@ -55,13 +56,14 @@ final class SkidBuffer(T) : Component
                 });
             });
         }, {
-            when(accept, {
+            ifElse(accept, {
                 held = port.source.data;
                 spare = true;
             });
         });
 
-        ensure(or(not(spare), valid), "the spare register is only used if the output is full");
+        ensure(spare.opHardwareUnary!"!"().opHardwareBinary!"||"(valid),
+            "the spare register is only used if the output is full");
     }
 }
 
@@ -85,9 +87,9 @@ final class Pipeline : Component
         {
             stage.port.clk = port.clk;
         }
-        stages[0].port.source.connect(port.source);
-        stages[1].port.source.connect(stages[0].port.sink);
-        port.sink.connect(stages[1].port.sink);
+        assign(stages[0].port.source, port.source);
+        assign(stages[1].port.source, stages[0].port.sink);
+        assign(port.sink, stages[1].port.sink);
     }
 }
 

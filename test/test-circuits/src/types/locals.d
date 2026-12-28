@@ -2,6 +2,7 @@
 module types.locals;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Result
 {
@@ -13,7 +14,7 @@ struct Result
 UInt!8 maximum(UInt!8 a, UInt!8 b)
 {
     UInt!8 result;
-    when(gt(a, b), {
+    ifElse(a.opHardwareBinary!">"(b), {
         result = a;
     }, {
         result = b;
@@ -40,15 +41,15 @@ final class Locals : Component
     override void update()
     {
         UInt!8 next = port.a;
-        when(port.s, {
+        ifElse(port.s, {
             next = addWrap(next, 1);
             UInt!8 inner = next;
-            when(port.t, {
+            ifElse(port.t, {
                 inner = port.b;
             });
             next = addWrap(inner, 1);
         }, {
-            when(port.t, {
+            ifElse(port.t, {
                 next = 9;
             });
         });
@@ -57,23 +58,24 @@ final class Locals : Component
         port.larger = maximum(port.a, port.b);
 
         Result result = Result(UInt!8(4), Bool(false));
-        when(port.t, {
+        ifElse(port.t, {
             result.value = port.a;
             result.valid = true;
         });
-        port.result.assign(select(port.s, result, Result(port.b, port.t)));
+        assign(port.result,
+            select(port.s, result, Result(port.b, port.t)));
 
         UInt!8[2] pair;
         pair[0] = port.a;
         pair[1] = port.b;
-        when(port.s, {
+        ifElse(port.s, {
             // The operator can not be used here, as it is not called for arrays.
             UInt!8[2] reversed;
             reversed[0] = pair[1];
             reversed[1] = pair[0];
-            pair.assign(reversed);
+            assign(pair, reversed);
         });
-        port.swapped.assign(pair);
+        assign(port.swapped, pair);
     }
 }
 

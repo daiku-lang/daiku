@@ -2,6 +2,7 @@
 module types.register_forms;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Pair
 {
@@ -39,8 +40,8 @@ final class RegisterForms : Component
         port.sum = addWrap(port.registered, a);
 
         state.number = d;
-        state.flag = eq(d, 0);
-        port.pair.assign(state);
+        state.flag = d.opHardwareBinary!"=="(0);
+        assign(port.pair, state);
     }
 }
 

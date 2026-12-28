@@ -5,6 +5,7 @@
 module types.copies;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Pair
 {
@@ -93,7 +94,7 @@ final class Copies : Component
         l = r;
         l = 100;
         readOnly(r);
-        when(port.s, {
+        ifElse(port.s, {
             auto m = r;
             m = 100;
         });

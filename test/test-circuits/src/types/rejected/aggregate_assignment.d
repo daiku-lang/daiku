@@ -5,6 +5,7 @@
 module types.rejected.aggregate_assignment;
 
 import daiku;
+import daiku.core.hooks;
 
 struct Pair
 {
@@ -33,11 +34,11 @@ final class AggregateAssignment : Component
         pair = Pair(port.a[0], port.a[1]);
 
         UInt!4[2] local;
-        local.assign(port.a);
-        when(port.s, {
+        assign(local, port.a);
+        ifElse(port.s, {
             local = line;
         });
-        port.y.assign(local);
+        assign(port.y, local);
 
         // A copy of a register which is stored in an array is not a register.
         local = line;

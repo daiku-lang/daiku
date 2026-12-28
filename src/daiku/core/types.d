@@ -419,15 +419,15 @@ private mixin template HardwareValue(Scalar type)
         }
     }
 
-    // Without these functions, D would compare the handles.
+    // An unmodified D compiler would compare the handles without these functions.
     bool opEquals(T)(auto ref T other) const
     {
-        static assert(false, "use `eq(a, b)` or `ne(a, b)` to compare hardware values");
+        static assert(false, "hardware values can only be compared by the Daiku compiler");
     }
 
     int opCmp(T)(auto ref T other) const
     {
-        static assert(false, "use `lt(a, b)` and similar functions to compare hardware values");
+        static assert(false, "hardware values can only be compared by the Daiku compiler");
     }
 }
 
