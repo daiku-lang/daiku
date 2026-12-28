@@ -79,6 +79,16 @@ struct Handle
         }
     }
 
+    /// Set the name of a local variable which was just declared.
+    package void setName(string name)
+    {
+        // Ports and registers already have a name.
+        if (place is null)
+        {
+            variable.declare(name);
+        }
+    }
+
     /// The value of a constant, or zero for all other handles.
     package long initialValue() const
     {

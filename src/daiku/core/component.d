@@ -14,11 +14,11 @@ import std.conv : text;
 import std.traits : hasUDA, isAbstractClass;
 
 import daiku.core.attribute;
+import daiku.core.hooks;
 import daiku.core.types;
 import daiku.core.value;
 import daiku.glue;
 import daiku.ir;
-import daiku.operations;
 
 public import daiku.ir : Design, ResetStyle;
 
@@ -117,7 +117,22 @@ Design elaborate(Top : Component)(ResetStyle resetStyle = ResetStyle.sync)
  * direction.
  */
 void connect(T)(ref T sink, ref T source, string file = __FILE__, size_t line = __LINE__)
-    if (isBundle!T)
+    if (containsBundle!T)
+{
+    static if (is(T : E[size], E, size_t size))
+    {
+        foreach (index, ref element; sink)
+        {
+            connect(element, source[index], file, line);
+        }
+    }
+    else
+    {
+        connectFields(sink, source, file, line);
+    }
+}
+
+private void connectFields(T)(ref T sink, ref T source, string file, size_t line)
 {
     foreach (index, ref element; sink.tupleof)
     {
@@ -133,7 +148,7 @@ private void connectField(Direction direction, T)(ref T sink, ref T source, stri
     {
         connectField!(Direction.output)(source, sink, file, line);
     }
-    else static if (isBundle!T)
+    else static if (containsBundle!T)
     {
         connect(sink, source, file, line);
     }
@@ -162,6 +177,19 @@ template isBundle(T)
     else
     {
         enum isBundle = false;
+    }
+}
+
+/// True if `T` is a struct whose fields have directions, or a static array of such structs.
+package template containsBundle(T)
+{
+    static if (is(T : E[size], E, size_t size))
+    {
+        enum containsBundle = containsBundle!E;
+    }
+    else
+    {
+        enum containsBundle = isBundle!T;
     }
 }
 

@@ -454,51 +454,6 @@ unittest
     assert(bitsFor(ulong.max) == 64);
 }
 
-/// True if `T` is a hardware type, or a struct or static array which only contains such types.
-template isHardwareData(T)
-{
-    import std.meta : allSatisfy;
-    import std.traits : Fields;
-
-    static if (isHardware!T)
-    {
-        enum isHardwareData = true;
-    }
-    else static if (is(T : E[size], E, size_t size))
-    {
-        enum isHardwareData = size != 0 && isHardwareData!E;
-    }
-    else static if (is(T == struct))
-    {
-        enum isHardwareData = Fields!(T).length != 0 && allSatisfy!(.isHardwareData, Fields!T);
-    }
-    else
-    {
-        enum isHardwareData = false;
-    }
-}
-
-///
-unittest
-{
-    import daiku;
-
-    static struct Request
-    {
-        UInt!32 address;
-        Bool[4] mask;
-    }
-
-    static struct Mixed
-    {
-        UInt!32 address;
-        int count;
-    }
-
-    static assert(isHardwareData!Request);
-    static assert(!isHardwareData!Mixed);
-}
-
 // The types of the results.
 unittest
 {

@@ -83,6 +83,21 @@ unittest
 }
 
 /**
+ * Marks a function which describes hardware.
+ *
+ * In such a function, `if`, `switch` and `?:` can depend on hardware values. All branches are a
+ * part of the circuit, and an assignment in a branch only takes effect if the condition has the
+ * corresponding value. In all other functions, these statements are evaluated while the circuit
+ * is being built.
+ *
+ * Note:
+ * This attribute is only supported by the Daiku compiler. Other D compilers ignore it.
+ */
+struct logic
+{
+}
+
+/**
  * Marks a struct as a hardware type.
  *
  * Values of this type are a part of the circuit. The compiler lowers assignments, local variables
