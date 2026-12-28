@@ -5,6 +5,7 @@ build/
 dub.selections.json
 *-test-library
 /test/test-circuits/test-circuits
+/test/test-logic/test-logic
 
 # Agent files belong only into the workspace repository.
 AGENTS.md

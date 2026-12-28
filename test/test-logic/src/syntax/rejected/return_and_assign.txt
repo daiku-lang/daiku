@@ -1,0 +1,2 @@
+src/syntax/rejected/return_and_assign.d(27): Error: output "b" of ReturnAndAssign is assigned after the conditional `return` at src/syntax/rejected/return_and_assign.d(26). Move the condition to the assignment
+src/syntax/rejected/return_and_assign.d(20): Error: register "register" of ReturnAndAssign is assigned after the conditional `return` at src/syntax/rejected/return_and_assign.d(26). Move the condition to the assignment
