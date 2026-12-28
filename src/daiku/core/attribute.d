@@ -1,7 +1,35 @@
 /**
- * Attributes for the fields of components and ports.
+ * Attributes for components, ports and their fields.
  */
 module daiku.core.attribute;
+
+/**
+ * Marks a class as a component.
+ *
+ * The class is derived from `daiku.core.component.Component` if no other base class is specified.
+ *
+ * Note:
+ * This attribute and `port` are only supported by the Daiku compiler.
+ */
+struct component
+{
+}
+
+/**
+ * Marks a struct as a port.
+ *
+ * In a component, the struct does not have a name. It describes the interface of the component. The
+ * fields are accessed using `port`, for example `port.enable`. If the component is a child of
+ * another component, its ports can be used like its own fields.
+ *
+ * A struct with a name describes signals which belong together. It can be used as the type of a
+ * field in other ports.
+ *
+ * All fields need a direction, which is either `input` or `output`.
+ */
+struct port
+{
+}
 
 /**
  * Direction of a port.
@@ -56,20 +84,19 @@ template reg()
     }
 }
 
+version (Daiku)
 ///
 unittest
 {
     import daiku;
 
-    static final class Example : Component
+    @component class Example
     {
-        struct Port
+        @port struct
         {
             @input Clk clk;
             @output @reg UInt!8 sum;
         }
-
-        Port port;
 
         // Set to 5 if the reset is active.
         @reg UInt!8 count = 5;
@@ -78,9 +105,9 @@ unittest
         @reg!initOnly UInt!8 limit = 5;
 
         // The initial value is not defined.
-        @reg!noReset UInt!8 data;
+        @reg UInt!8 data = void;
 
-        override void update()
+        @logic override void update()
         {
             port.sum = data;
             data = limit;

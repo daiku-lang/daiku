@@ -1,8 +1,8 @@
 /**
  * Components and their elaboration.
  *
- * A component is a class which is derived from `Component`. The struct `Port` describes its
- * interface, and the function `update` describes its logic. All other fields are registers
+ * A component is a class with the attribute `@component`. Its `@port struct` describes the
+ * interface, and the function `update` describes the logic. All other fields are registers
  * or instances of other components.
  *
  * The function `elaborate` builds the circuit of a component. It creates all ports,
@@ -22,14 +22,15 @@ import daiku.ir;
 
 public import daiku.ir : Design, ResetStyle;
 
+version (Daiku)
 ///
 unittest
 {
     import daiku;
 
-    static final class Counter(uint width) : Component
+    @component class Counter(uint width)
     {
-        struct Port
+        @port struct
         {
             @input Clk clk;
             @input Bool enable;
@@ -37,14 +38,11 @@ unittest
             @output Bool wrap;
         }
 
-        Port port;
-
-        override void update()
+        @logic override void update()
         {
-            port.wrap = and(port.enable, eq(port.value, UInt!(width).max));
-            when(port.enable, {
+            port.wrap = port.enable && (port.value == UInt!(width).max);
+            if (port.enable)
                 port.value = addWrap(port.value, 1);
-            });
         }
     }
 
@@ -52,7 +50,11 @@ unittest
     assert(design.tops[0].port("value").type.width == 8);
 }
 
-/// Base class of all components.
+/**
+ * Base class of all components.
+ *
+ * Classes with the attribute `@component` are derived from this class automatically.
+ */
 abstract class Component
 {
     /**
@@ -240,7 +242,7 @@ package template directionOf(alias field)
 {
     enum isInput = hasUDA!(field, input);
     static assert(isInput != hasUDA!(field, output),
-        "port `" ~ __traits(identifier, field) ~ "` needs either `@input` or `@output`");
+        "port `" ~ __traits(identifier, field) ~ "` needs a direction");
     enum directionOf = isInput ? Direction.input : Direction.output;
 }
 
