@@ -31,6 +31,9 @@ struct Variable
     // paths. Empty if there is no such restriction.
     private Branch[][] paths;
 
+    // Name of the variable in the source code, or null.
+    private string name;
+
     /// Returns a variable which is initialized with `value`.
     static Variable of(Value value)
     {
@@ -57,6 +60,37 @@ struct Variable
     }
 
     /**
+     * Mark the current statement as the declaration of the variable.
+     *
+     * This is not necessary, but improves the result. A value which was created at compile time
+     * does not contain the enclosing branches.
+     *
+     * Params:
+     *     name = name of the variable. All values which are assigned to the variable get this
+     *         name, unless they already have one. It makes the generated code easier to read, and
+     *         is not copied to other variables.
+     */
+    void declare(string name)
+    {
+        this.name = name;
+        nameValue();
+        if (isValid && paths.empty)
+        {
+            origin = currentPath;
+        }
+    }
+
+    private void nameValue()
+    {
+        // The name of a place is a part of the circuit. Constants do not need a name.
+        auto expression = cast(Expr) value;
+        if (name !is null && expression !is null && expression.name.empty)
+        {
+            expression.name = name;
+        }
+    }
+
+    /**
      * Assign a value.
      *
      * If the assignment is in a branch and the variable was declared outside of it, the
@@ -64,6 +98,10 @@ struct Variable
      */
     void assign(Value newValue, SourceLocation location)
     {
+        scope (success)
+        {
+            nameValue();
+        }
         auto path = currentPath;
         if (path.length <= origin.length)
         {
