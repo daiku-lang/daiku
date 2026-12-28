@@ -1,5 +1,6 @@
 name "emitter"
 description "Code generation using CIRCT"
+license "BSL-1.0"
 targetType "library"
 
 dependency "daiku:ir" version="*"

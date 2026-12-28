@@ -1,5 +1,6 @@
 name "ir"
 description "Intermediate representation of digital circuits"
+license "BSL-1.0"
 targetType "library"
 
 dependency "daiku:util" version="*"

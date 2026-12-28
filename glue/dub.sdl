@@ -1,5 +1,6 @@
 name "glue"
 description "Runtime support for @logic code"
+license "BSL-1.0"
 targetType "library"
 
 dependency "daiku:ir" version="*"

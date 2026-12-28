@@ -1,5 +1,9 @@
 name "daiku"
 description "A hardware description language based on D"
+authors "Johannes Pfau"
+copyright "Copyright © 2026, Johannes Pfau"
+license "BSL-1.0"
+homepage "https://github.com/daiku-lang/daiku"
 targetType "library"
 
 dependency "daiku:glue" version="*"
