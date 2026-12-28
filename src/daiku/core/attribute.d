@@ -82,6 +82,18 @@ unittest
     elaborate!Example();
 }
 
+/**
+ * Marks a struct as a hardware type.
+ *
+ * Values of this type are a part of the circuit. The compiler lowers assignments, local variables
+ * and conditions if their type is a hardware type. This attribute is only necessary for the basic
+ * types, such as `daiku.core.types.UInt`. It must not be used for structs which contain other
+ * hardware types.
+ */
+struct hardware
+{
+}
+
 /// Specifies how a register is initialized, see `reg`.
 enum RegisterOption
 {

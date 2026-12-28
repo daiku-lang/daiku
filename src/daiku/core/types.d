@@ -17,10 +17,12 @@ module daiku.core.types;
 
 import std.traits : isIntegral;
 
+import daiku.core.attribute;
 import daiku.core.value;
 import daiku.ir;
 
 /// Unsigned number which is `N` bits wide.
+@hardware
 struct UInt(uint N)
 {
     mixin HardwareValue!(Scalar.unsigned(N));
@@ -40,6 +42,7 @@ struct UInt(uint N)
 }
 
 /// Signed number in two's complement which is `N` bits wide.
+@hardware
 struct Int(uint N)
 {
     mixin HardwareValue!(Scalar.signed(N));
@@ -73,6 +76,7 @@ struct Int(uint N)
 }
 
 /// Vector which consists of `N` bits.
+@hardware
 struct Bits(uint N)
 {
     mixin HardwareValue!(Scalar.bits(N));
@@ -80,12 +84,14 @@ struct Bits(uint N)
 }
 
 /// Truth value.
+@hardware
 struct Bool
 {
     mixin HardwareValue!(Scalar.boolean);
 }
 
 /// Clock signal. See `daiku.core.component.Clk`, which also contains a reset signal.
+@hardware
 struct ClockSignal
 {
     mixin HardwareValue!(Scalar.clock);
