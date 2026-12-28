@@ -138,6 +138,111 @@ void setName(T)(ref T variable, string name)
     }
 }
 
+/**
+ * Called at the start of a function which contains a `return` in a branch.
+ *
+ * Params:
+ *     T = the return type of the function
+ */
+ReturnList!T createReturnList(T)()
+{
+    static assert(is(T == void) || isHardwareData!T,
+        "`return` depends on a hardware value, so the function has to return a hardware type,"
+        ~ " not " ~ T.stringof);
+    ReturnList!T result;
+    result.id = enterFunction();
+    return result;
+}
+
+/// The values which are returned by a function in the branches of `if` statements.
+struct ReturnList(T)
+{
+    private size_t id;
+
+    static if (is(T == void))
+    {
+        /// Called for a `return` in a branch.
+        void addReturn(string file = __FILE__, size_t line = __LINE__)
+        {
+            markReturned(id, locationOf(file, line));
+        }
+
+        /// Called at the end of the function.
+        void finish()
+        {
+            leaveFunction(id);
+        }
+    }
+    else
+    {
+        // The hardware types keep track of the branch in which they were created. The nodes are
+        // stored instead, as they are used after the branch.
+        private Value[] conditions;
+        private Value[][] values;
+
+        /// ditto
+        void addReturn(T value, string file = __FILE__, size_t line = __LINE__)
+        {
+            const location = locationOf(file, line);
+            conditions ~= markReturned(id, location);
+            Value[] nodes;
+            eachValue!((ref element)
+            {
+                nodes ~= element.read(location);
+            })(value);
+            values ~= nodes;
+        }
+
+        /// Called at the end of the function if it does not end with a `return`.
+        T finish(string file = __FILE__, size_t line = __LINE__)
+        {
+            const location = locationOf(file, line);
+            if (!leaveFunction(id))
+            {
+                reportError("the function does not return a value on every path", location);
+            }
+            // One of the statements is reached in every case, so the last one does not need its
+            // condition.
+            conditions = conditions[0 .. $ - 1];
+            auto last = toValue(values[$ - 1]);
+            values = values[0 .. $ - 1];
+            return combine(last, file, line);
+        }
+
+        /// Called for a `return` at the end of the function.
+        T finish(T last, string file = __FILE__, size_t line = __LINE__)
+        {
+            leaveFunction(id);
+            return combine(last, file, line);
+        }
+
+        // The first statement whose condition is true determines the result.
+        private T combine(T last, string file, size_t line)
+        {
+            T result = last;
+            foreach_reverse (index, condition; conditions)
+            {
+                T next = select(Bool.fromNode(condition), toValue(values[index]), result, file,
+                    line);
+                result = next;
+            }
+            return result;
+        }
+
+        private static T toValue(Value[] nodes)
+        {
+            T result;
+            size_t index;
+            eachValue!((ref element)
+            {
+                element.handle.setNode(nodes[index]);
+                index++;
+            })(result);
+            return result;
+        }
+    }
+}
+
 /// Call a function for all hardware values in a struct or a static array.
 private void eachValue(alias visit, T)(ref T value)
 {
