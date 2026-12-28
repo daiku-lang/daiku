@@ -12,7 +12,9 @@
  * Note:
  * Members whose names start with `opHardware` are used by the Daiku compiler. They implement
  * operators which can not be overloaded in D, such as comparisons. Other types can also provide
- * them.
+ * them. For example, a struct with the function `opHardwareConstant` can be initialized with a
+ * constant. If it also has the function `opHardwareConstantCheck`, constants are verified at
+ * compile time.
  */
 module daiku.core.types;
 
@@ -91,6 +93,12 @@ struct Bits(uint N)
 struct Bool
 {
     mixin HardwareValue!(Scalar.boolean);
+
+    /// Called by the compiler to convert `true` and `false`.
+    static Bool opHardwareConstant(bool value, string file = __FILE__, size_t line = __LINE__)
+    {
+        return Bool(value, file, line);
+    }
 
     /// Called by the compiler for `!value`.
     Bool opHardwareUnary(string op : "!")(string file = __FILE__, size_t line = __LINE__) const
@@ -291,9 +299,27 @@ private mixin template HardwareValue(Scalar type)
     }
 }
 
-/// Operators of all vectors. Only numbers can be added and subtracted.
+/// Conversion of constants and operators of all vectors. Only numbers can be added and subtracted.
 private mixin template Operators(bool isNumber)
 {
+    /// Called by the compiler to convert a constant.
+    static typeof(this) opHardwareConstant(long value, string file = __FILE__,
+        size_t line = __LINE__)
+    {
+        return typeof(this)(value, file, line);
+    }
+
+    /**
+     * Evaluated by the compiler to verify a constant at compile time.
+     *
+     * Returns:
+     * An error message if the constant can not be represented, and null otherwise.
+     */
+    static string opHardwareConstantCheck(long value)
+    {
+        return literalError(hardwareType, value);
+    }
+
     /// Used by the compiler for `$` in an index or a slice.
     enum size_t opHardwareDollar = N;
 
@@ -445,6 +471,12 @@ unittest
         static assert(!__traits(compiles, b < b));
         static assert(!__traits(compiles, u && c));
         static assert(!__traits(compiles, !u));
+        // All constants are verified at compile time.
+        static assert(__traits(compiles, u = 255));
+        static assert(!__traits(compiles, u = 256));
+        static assert(!__traits(compiles, u + 256));
+        static assert(!__traits(compiles, u == -1));
+        static assert(!__traits(compiles, { UInt!8 x = 256; }));
     }
     else
     {
