@@ -243,6 +243,18 @@ struct ReturnList(T)
     }
 }
 
+/// Attribute which is added to fields which are declared with `= void`.
+struct undefinedValue
+{
+}
+
+/// Attribute which is added to components which are declared with `extern(Verilog, "name")`.
+struct externalName
+{
+    /// The name in the generated code. If it is null, the name of the component is used.
+    string name;
+}
+
 /// Call a function for all hardware values in a struct or a static array.
 private void eachValue(alias visit, T)(ref T value)
 {

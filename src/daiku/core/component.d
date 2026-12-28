@@ -243,6 +243,10 @@ private template registerKindOf(alias field)
                 result = RegisterKind.noReset;
             }
         }
+        if (result != RegisterKind.none && hasUDA!(field, undefinedValue))
+        {
+            result = RegisterKind.noReset;
+        }
         return result;
     }();
 }
@@ -381,6 +385,14 @@ private void build(T)(T object, daiku.ir.Component component)
     checkFields!T();
 
     component.location = sourceLocationOf!T;
+    static foreach (attribute; __traits(getAttributes, T))
+    {
+        static if (is(typeof(attribute) == externalName))
+        {
+            component.externalName = attribute.name is null
+                ? __traits(identifier, T) : attribute.name;
+        }
+    }
     state.objects[component] = object;
     auto previousDomain = currentDomain;
     currentDomain = ClockDomain.init;
