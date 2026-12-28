@@ -1,0 +1,9 @@
+src/types/rejected/created_children.d(46): Error: child "usedTooEarly" is used before it is assigned
+src/types/rejected/created_children.d(49): Error: child "usedTooEarly" is used before it is assigned
+src/types/rejected/created_children.d(60): Error: child "Inverter, line 60" of CreatedChildren is created under a hardware condition
+src/types/rejected/created_children.d(34): Error: child "replaced" of CreatedChildren was replaced by another object. Use `@noInit` if it is created in `update`
+src/types/rejected/created_children.d(35): Error: child "missing" of CreatedChildren is never assigned
+src/types/rejected/created_children.d(38): Error: child "copy" of CreatedChildren is the same instance as child "original"
+src/types/rejected/created_children.d(43): Error: an instance of Inverter is not assigned to a child of CreatedChildren
+src/types/rejected/created_children.d(56): Error: an instance of Inverter is not assigned to a child of CreatedChildren
+src/types/rejected/created_children.d(34): Error: input "a" of child "replaced" of CreatedChildren is never driven

@@ -11,7 +11,7 @@
 module daiku.core.component;
 
 import std.conv : text;
-import std.traits : hasUDA, isAbstractClass;
+import std.traits : BaseClassesTuple, hasUDA, isAbstractClass;
 
 import daiku.core.attribute;
 import daiku.core.hooks;
@@ -98,14 +98,14 @@ struct Clk
 Design elaborate(Top : Component)(ResetStyle resetStyle = ResetStyle.sync)
 {
     auto previous = state;
-    state = State(resetStyle);
+    state = DesignState(resetStyle);
     scope (exit)
     {
         state = previous;
     }
     return elaborateTop!Top((component)
     {
-        build(new Top(), component);
+        build(createObject!Top(), component);
     }).design;
 }
 
@@ -193,21 +193,50 @@ package template containsBundle(T)
     }
 }
 
-/// State which is used while a design is being built.
-private struct State
+/// State which is only required while a design is being built.
+private struct DesignState
 {
     ResetStyle resetStyle;
 
     // The objects which were used to build each component. Only used for lookup.
     Component[daiku.ir.Component] objects;
+
+    // The component which is currently being built. Null if there is none.
+    ComponentState* current;
 }
 
-private State state;
+private DesignState state;
+
+/// True while a component is being built.
+package bool isBuilding()
+{
+    return state.current !is null;
+}
+
+/// State which is only required while a component is being built.
+private struct ComponentState
+{
+    Binding[] bindings;
+    ChildState[] children;
+
+    // Maps the address of an object to an index of `children`. Only used for lookup.
+    size_t[void*] childIndex;
+}
+
+/// State of a child, which is an instance that was created by the current component.
+private struct ChildState
+{
+    Instance instance;
+    string typeName;
+
+    // Null until the object is found in a field.
+    string name;
+}
 
 private enum sourceLocationOf(alias symbol) = SourceLocation(
     __traits(getLocation, symbol)[0], __traits(getLocation, symbol)[1]);
 
-private template directionOf(alias field)
+package template directionOf(alias field)
 {
     enum isInput = hasUDA!(field, input);
     static assert(isInput != hasUDA!(field, output),
@@ -395,14 +424,18 @@ private void build(T)(T object, daiku.ir.Component component)
     }
     state.objects[component] = object;
     auto previousDomain = currentDomain;
+    auto previousComponent = state.current;
     currentDomain = ClockDomain.init;
+    state.current = new ComponentState();
+    auto current = state.current;
     scope (exit)
     {
         currentDomain = previousDomain;
+        state.current = previousComponent;
     }
 
-    Binding[] bindings;
-    auto registeredPorts = addPorts(component, bindings, (visit) => eachPort(object, visit));
+    auto registeredPorts = addPorts(component, current.bindings,
+        (visit) => eachPort(object, visit));
     static if (clockCount!T == 1)
     {
         static foreach (index, field; typeof(T.port).tupleof)
@@ -419,7 +452,7 @@ private void build(T)(T object, daiku.ir.Component component)
         auto register = addRegister(component, *pending.handle, pending.port.type,
             pending.port.name ~ "$reg", pending.kind, pending.port.location);
         pending.port.driver = register;
-        bindings ~= Binding(pending.handle, register);
+        current.bindings ~= Binding(pending.handle, register);
     }
 
     static foreach (index, field; T.tupleof)
@@ -432,23 +465,55 @@ private void build(T)(T object, daiku.ir.Component component)
             eachSignal(object.tupleof[index], name, Direction.output,
                 (ref handle, signal)
             {
-                bindings ~= Binding(&handle,
+                current.bindings ~= Binding(&handle,
                     addRegister(component, handle, signal.type, signal.name, kind, location));
             });
         }
         else static if (name != "port")
         {
-            addChildren(object.tupleof[index], name, location, bindings);
+            addChildren!(isCreatedLater!field)(object.tupleof[index], name, location);
         }
     }}
 
     object.update();
-    checkBindings(bindings);
+
+    static foreach (index, field; T.tupleof)
+    {
+        static if (registerKindOf!field == RegisterKind.none
+            && __traits(identifier, field) != "port")
+        {
+            nameChildren!(isCreatedLater!field)(object.tupleof[index],
+                __traits(identifier, field), component, sourceLocationOf!field);
+        }
+    }
+    foreach (child; current.children)
+    {
+        if (child.name is null)
+        {
+            reportError(text("an instance of ", child.typeName, " is not assigned to a child of ",
+                component.name), child.instance.location);
+        }
+    }
+    checkBindings(current.bindings);
 }
 
 /// Verify that a component only contains supported fields.
 private void checkFields(T)()
 {
+    static foreach (Base; BaseClassesTuple!T)
+    {
+        static foreach (field; Base.tupleof)
+        {
+            static assert(__traits(identifier, field) == "port",
+                "`" ~ T.stringof ~ "` can not be derived from `" ~ Base.stringof ~ "`, as `"
+                ~ __traits(identifier, field) ~ "` is not a port. Registers and children are not"
+                ~ " supported in a base class");
+            static assert(!__traits(hasMember, T, "port")
+                || is(typeof(T.port) == typeof(Base.port)),
+                "the ports of `" ~ T.stringof ~ "` are already declared in its base class `"
+                ~ Base.stringof ~ "`");
+        }
+    }
     static foreach (field; T.tupleof)
     {{
         enum name = __traits(identifier, field);
@@ -456,6 +521,8 @@ private void checkFields(T)()
         {
             static assert(clockCount!T == 1,
                 "register `" ~ name ~ "` needs a component which has a clock");
+            static assert(!hasUDA!(field, noInit),
+                "`@noInit` can not be used for the register `" ~ name ~ "`");
             static assert(isHardwareData!(typeof(field)) && !isBundle!(typeof(field)),
                 "register `" ~ name ~ "` needs a hardware type, not "
                 ~ typeof(field).stringof);
@@ -478,6 +545,73 @@ private void checkFields(T)()
     }
 }
 
+unittest
+{
+    static class OnlyPorts : Component
+    {
+        struct Port
+        {
+            @input Clk clk;
+        }
+
+        Port port;
+
+        override void update()
+        {
+        }
+    }
+
+    static class WithRegister : OnlyPorts
+    {
+        @reg Bool register;
+    }
+
+    static class OtherPorts : OnlyPorts
+    {
+        struct Port
+        {
+            @input Bool a;
+        }
+
+        Port port;
+    }
+
+    static class Derived(Base) : Base
+    {
+    }
+
+    static assert(__traits(compiles, checkFields!WithRegister()));
+    static assert(__traits(compiles, checkFields!(Derived!OnlyPorts)()));
+    static assert(!__traits(compiles, checkFields!(Derived!WithRegister)()));
+    static assert(!__traits(compiles, checkFields!OtherPorts()));
+}
+
+unittest
+{
+    import std.exception : collectExceptionMsg;
+
+    static final class Example : Component
+    {
+        struct Port
+        {
+            @input Bool a;
+        }
+
+        Port port;
+
+        mixin ComponentMembers;
+
+        override void update()
+        {
+        }
+    }
+
+    // Instances can only be created while another component is built.
+    assert(collectExceptionMsg(new Example("test.d", 1)) == "test.d(1): Error: Example can only"
+        ~ " be created in the function `update` of a component, or in a function which is called"
+        ~ " by it");
+}
+
 private template isChild(T)
 {
     static if (is(T : E[size], E, size_t size))
@@ -486,7 +620,25 @@ private template isChild(T)
     }
     else
     {
-        enum isChild = is(T : Component) && !isAbstractClass!T;
+        enum isChild = is(T : Component);
+    }
+}
+
+/// True if a child is created in `update`, and not automatically.
+private template isCreatedLater(alias field)
+{
+    enum isCreatedLater = hasUDA!(field, noInit) || isAbstract!(typeof(field));
+}
+
+private template isAbstract(T)
+{
+    static if (is(T : E[size], E, size_t size))
+    {
+        enum isAbstract = isAbstract!E;
+    }
+    else
+    {
+        enum isAbstract = isAbstractClass!T;
     }
 }
 
@@ -544,37 +696,137 @@ private Reg addRegister(daiku.ir.Component component, ref Handle handle, Scalar 
     return register;
 }
 
-/// Add an instance for a field of a component. Static arrays contain multiple instances.
-private void addChildren(T)(ref T field, string name, SourceLocation location,
-    ref Binding[] bindings)
+/// Create the children in a field. This includes arrays of children.
+private void addChildren(bool isLater, T)(ref T field, string name, SourceLocation location)
 {
     static if (is(T : E[size], E, size_t size))
     {
         foreach (index, ref element; field)
         {
-            addChildren(element, text(name, "[", index, "]"), location, bindings);
+            addChildren!isLater(element, text(name, "[", index, "]"), location);
+        }
+    }
+    else static if (isLater)
+    {
+        field = createPlaceholder!T(name);
+    }
+    else
+    {
+        field = createObject!T();
+        addInstance(field, name, location);
+    }
+}
+
+/**
+ * Add an instance of a component to the current component.
+ *
+ * Params:
+ *     object = represents the instance. Its ports are connected to the ports of the instance.
+ *     name = name of the instance, or null if it is not known yet
+ *     location = position in the source code where the instance is created
+ */
+package void addInstance(T)(T object, string name, SourceLocation location)
+{
+    auto current = state.current;
+    // The name of the field is not known before the end of `update`. Until then, the name is only
+    // used in error messages.
+    const instanceName = name is null ? text(T.stringof, ", line ", location.line) : name;
+    auto instance = elaborateChild!T(instanceName, (component)
+    {
+        build(createObject!T(), component);
+    }, location);
+
+    size_t index = 0;
+    eachPort(object, (ref handle, signal, kind, portLocation)
+    {
+        auto port = instance.ports[index++];
+        port.location = location;
+        // The inputs of an instance are outputs of the logic which uses it.
+        signal.direction = signal.direction == Direction.input
+            ? Direction.output : Direction.input;
+        current.bindings ~= connectHandle(handle, port, signal);
+    });
+    shareContents(object, cast(T) state.objects[instance.component]);
+    current.childIndex[cast(void*) object] = current.children.length;
+    current.children ~= ChildState(instance, T.stringof, name);
+}
+
+/// Create an object of a component without adding an instance to the circuit.
+private T createObject(T)()
+{
+    static if (__traits(compiles, new T(Definition.init)))
+    {
+        return new T(Definition.init);
+    }
+    else
+    {
+        // The class does not have the members which are added by the compiler.
+        return new T();
+    }
+}
+
+/**
+ * Create an object for a child which is not assigned yet.
+ *
+ * An error is reported if one of its ports is used. The type can also be abstract, so the
+ * constructor can not be used.
+ */
+private T createPlaceholder(T)(string name)
+{
+    auto memory = new void[__traits(classInstanceSize, T)];
+    memory[] = typeid(T).initializer[];
+    auto result = cast(T) memory.ptr;
+    eachPort(result, (ref handle, signal, kind, location)
+    {
+        handle.unassignedChild = name;
+    });
+    return result;
+}
+
+/**
+ * Determine the names of children after `update` has been called.
+ *
+ * Children which were created automatically must not be replaced by another object, as the
+ * original instance would still be a part of the circuit.
+ */
+private void nameChildren(bool isLater, T)(ref T field, string name,
+    daiku.ir.Component component, SourceLocation location)
+{
+    static if (is(T : E[size], E, size_t size))
+    {
+        foreach (index, ref element; field)
+        {
+            nameChildren!isLater(element, text(name, "[", index, "]"), component, location);
         }
     }
     else
     {
-        auto instance = elaborateChild!T(name, (component)
+        auto current = state.current;
+        const description = text("child \"", name, "\" of ", component.name);
+        const known = cast(void*) field in current.childIndex;
+        auto child = known is null ? null : &current.children[*known];
+        static if (isLater)
         {
-            build(new T(), component);
-        }, location);
-
-        // This object represents the instance. Its ports are the ports of the instance.
-        field = new T();
-        size_t index = 0;
-        eachPort(field, (ref handle, signal, kind, portLocation)
+            if (child is null)
+            {
+                reportError(description ~ " is never assigned", location);
+            }
+            else if (child.name !is null)
+            {
+                reportError(text(description, " is the same instance as child \"", child.name,
+                    "\""), location);
+            }
+            else
+            {
+                child.name = name;
+                child.instance.name = name;
+            }
+        }
+        else if (child is null || child.name != name)
         {
-            auto port = instance.ports[index++];
-            port.location = location;
-            // The inputs of an instance are outputs of the logic which uses it.
-            signal.direction = signal.direction == Direction.input
-                ? Direction.output : Direction.input;
-            bindings ~= connectHandle(handle, port, signal);
-        });
-        shareContents(field, cast(T) state.objects[instance.component]);
+            reportError(description ~ " was replaced by another object. Use `@noInit` if it is"
+                ~ " created in `update`", location);
+        }
     }
 }
 
@@ -688,7 +940,8 @@ unittest
     static assert(!compiles!("@input Clk clk;", "@reg int r;"));
     static assert(!compiles!("@input Clk clk;", "@reg Stream r;"));
     static assert(!compiles!("@input Clk clk;", "UInt!8 wire;"));
-    static assert(!compiles!("@input Clk clk;", "Component child;"));
+    static assert(compiles!("@input Clk clk;", "Component child;"));
+    static assert(!compiles!("@input Clk clk;", "@noInit @reg Bool register;"));
 
     static assert(compiles!"@input Clk clk; @output @reg Bool a;");
     static assert(!compiles!"@output @reg Bool a;");

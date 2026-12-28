@@ -24,6 +24,9 @@ struct Handle
 
     // True for outputs and for copies of outputs. It is an error to read their value.
     package bool isWriteOnly;
+
+    // Name of a child which is not assigned yet, or null. It is an error to use its ports.
+    package string unassignedChild;
     private Variable variable;
 
     // Constants are converted to a node when they are used, as hardware values can also be
@@ -34,6 +37,7 @@ struct Handle
     this(ref return scope inout Handle other) inout
     {
         isWriteOnly = other.isWriteOnly;
+        unassignedChild = other.unassignedChild;
         if (other.place !is null)
         {
             variable = cast(inout) Variable.of(cast(Value) other.place);
@@ -89,6 +93,18 @@ struct Handle
         }
     }
 
+    /// Report an error if this is the port of a child which is not assigned yet.
+    private bool checkChild(SourceLocation location)
+    {
+        if (unassignedChild is null)
+        {
+            return true;
+        }
+        reportError(text("child \"", unassignedChild, "\" is used before it is assigned"),
+            location);
+        return false;
+    }
+
     /// The value of a constant, or zero for all other handles.
     package long initialValue() const
     {
@@ -104,6 +120,10 @@ struct Handle
 
     private Value readValue(Scalar type, SourceLocation location)
     {
+        if (!checkChild(location))
+        {
+            return dontCare(type);
+        }
         if (isWriteOnly)
         {
             // The value of a copy is the port.
@@ -125,6 +145,10 @@ struct Handle
     /// Assign a value to the place or to the variable.
     package void assign(Scalar type, Value value, SourceLocation location)
     {
+        if (!checkChild(location))
+        {
+            return;
+        }
         if (place !is null)
         {
             drive(place, value, location);

@@ -9,7 +9,7 @@
 module daiku.core.hooks;
 
 import std.conv : text;
-import std.traits : Unqual;
+import std.traits : isAbstractClass, Unqual;
 
 import daiku.core.component;
 import daiku.core.types;
@@ -253,6 +253,51 @@ struct externalName
 {
     /// The name in the generated code. If it is null, the name of the component is used.
     string name;
+}
+
+/// Selects the constructor which does not add an instance, see `ComponentMembers`.
+struct Definition
+{
+}
+
+/**
+ * Members which are added to every `@component class` by the compiler.
+ *
+ * The constructor creates an instance in the current component.
+ */
+mixin template ComponentMembers()
+{
+    ///
+    this(string opHardwareFile = __FILE__, size_t opHardwareLine = __LINE__)
+    {
+        imported!"daiku.core.hooks".createInstance(this, opHardwareFile, opHardwareLine);
+    }
+
+    // Used by the library for objects which do not represent an instance.
+    this(imported!"daiku.core.hooks".Definition)
+    {
+    }
+}
+
+/// Called by the constructor of a component.
+void createInstance(T)(T object, string file, size_t line)
+{
+    // D also calls the constructors of all base classes, which can be abstract.
+    static if (!isAbstractClass!T)
+    {
+        if (typeid(object) !is typeid(T))
+        {
+            return;
+        }
+        const location = locationOf(file, line);
+        if (!isBuilding)
+        {
+            reportError(T.stringof ~ " can only be created in the function `update` of a"
+                ~ " component, or in a function which is called by it", location);
+            return;
+        }
+        addInstance(object, null, location);
+    }
 }
 
 /// Call a function for all hardware values in a struct or a static array.

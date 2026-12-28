@@ -21,6 +21,16 @@ struct output
 }
 
 /**
+ * Marks a child which is created in `update`.
+ *
+ * All other children are created automatically before `update` is called, and can not be
+ * replaced by another object. The attribute is not necessary for fields with an abstract type.
+ */
+struct noInit
+{
+}
+
+/**
  * Marks a field of a component or an output port as a register.
  *
  * By default, a register is set to the initial value of the field if the reset is active.

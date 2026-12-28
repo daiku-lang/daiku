@@ -57,6 +57,7 @@ enum string[] circuitNames = [
     "types.rejected.aggregate_assignment",
     "types.rejected.child_register",
     "types.rejected.constant",
+    "types.rejected.created_children",
     "types.rejected.directions",
     "types.rejected.handshake_loop",
     "types.rejected.not_assigned",
