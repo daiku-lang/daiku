@@ -114,7 +114,12 @@ package final class Elaboration
 
     void report(string message, SourceLocation location = SourceLocation.init)
     {
-        diagnostics ~= Diagnostic(message, location);
+        // A single statement can cause the same error for several signals.
+        const diagnostic = Diagnostic(message, location);
+        if (!diagnostics.canFind(diagnostic))
+        {
+            diagnostics ~= diagnostic;
+        }
     }
 
     /**
