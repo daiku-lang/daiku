@@ -47,6 +47,7 @@ enum string[] circuitNames = [
     "types.blinky",
     "types.bundle_functions",
     "types.children",
+    "types.connect",
     "types.copies",
     "types.counter",
     "types.delay",

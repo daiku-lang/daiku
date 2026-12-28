@@ -41,25 +41,25 @@ final class CreatedChildren : Component
     override void update()
     {
         replaced = new Inverter();
-        replaced.port.a = port.a;
+        replaced.connect(a: port.a);
 
-        usedTooEarly.port.a = port.a;
+        usedTooEarly.connect(a: port.a);
         Bool value = usedTooEarly.port.y;
         usedTooEarly = new Inverter();
-        usedTooEarly.port.a = value;
+        usedTooEarly.connect(a: value);
 
         original = new Inverter();
-        original.port.a = port.a;
+        original.connect(a: port.a);
         copy = original;
 
         // This instance is not assigned to a child.
         auto local = new Inverter();
-        local.port.a = port.a;
+        local.connect(a: port.a);
 
         ifElse(port.a, {
             conditional = new Inverter();
         });
-        conditional.port.a = port.a;
+        conditional.connect(a: port.a);
     }
 }
 

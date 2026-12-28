@@ -610,6 +610,13 @@ unittest
     assert(collectExceptionMsg(new Example("test.d", 1)) == "test.d(1): Error: Example can only"
         ~ " be created in the function `update` of a component, or in a function which is called"
         ~ " by it");
+
+    // The parameters of `connect` have the names and the types of the ports.
+    Bool a;
+    UInt!4 b;
+    static assert(__traits(compiles, Example.init.connect(a: a)));
+    static assert(!__traits(compiles, Example.init.connect(a: b)));
+    static assert(!__traits(compiles, Example.init.connect(b: a)));
 }
 
 private template isChild(T)

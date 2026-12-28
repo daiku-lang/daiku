@@ -93,6 +93,12 @@ struct Handle
         }
     }
 
+    /// Returns true if this is a variable which has never been assigned.
+    package bool isEmpty() const
+    {
+        return place is null && !isLiteral && unassignedChild is null && !variable.isAssigned;
+    }
+
     /// Report an error if this is the port of a child which is not assigned yet.
     private bool checkChild(SourceLocation location)
     {

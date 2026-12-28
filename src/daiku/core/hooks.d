@@ -263,7 +263,9 @@ struct Definition
 /**
  * Members which are added to every `@component class` by the compiler.
  *
- * The constructor creates an instance in the current component.
+ * The constructor creates an instance in the current component. The function `connect` has a
+ * parameter for each port, with the same name and in the same order. All parameters are optional.
+ * If the port is an output, it is assigned to the argument.
  */
 mixin template ComponentMembers()
 {
@@ -277,6 +279,8 @@ mixin template ComponentMembers()
     this(imported!"daiku.core.hooks".Definition)
     {
     }
+
+    mixin(imported!"daiku.core.hooks".connectDeclaration!(typeof(this)));
 }
 
 /// Called by the constructor of a component.
@@ -297,6 +301,97 @@ void createInstance(T)(T object, string file, size_t line)
             return;
         }
         addInstance(object, null, location);
+    }
+}
+
+/// The declaration of `connect`. Empty if the class `T` does not declare a port itself.
+template connectDeclaration(T)
+{
+    static if (is(T.Port == struct) && __traits(isSame, __traits(parent, T.Port), T))
+    {
+        enum connectDeclaration = {
+            string parameters;
+            string statements;
+            static foreach (index, field; T.Port.tupleof)
+            {{
+                enum name = __traits(identifier, field);
+                enum type = text("typeof(Port.tupleof[", index, "])");
+                // The signals of a bundle have different directions.
+                static if (isPassedByReference!field)
+                {
+                    parameters ~= text("ref ", type, " ", name,
+                        " = imported!`daiku.core.hooks`.missing!(", type, "), ");
+                }
+                else
+                {
+                    parameters ~= text(type, " ", name,
+                        " = imported!`daiku.core.hooks`.notConnected!(", type, "), ");
+                }
+                statements ~= text("imported!`daiku.core.hooks`.connectPort!(Port, ", index,
+                    ")(this.port.tupleof[", index, "], ", name,
+                    ", opHardwareFile, opHardwareLine);\n");
+            }}
+            return "final void connect(" ~ parameters ~ "string opHardwareFile = __FILE__,"
+                ~ " size_t opHardwareLine = __LINE__)\n{\n" ~ statements ~ "}\n";
+        }();
+    }
+    else
+    {
+        enum connectDeclaration = "";
+    }
+}
+
+private enum isPassedByReference(alias field) = directionOf!field == Direction.output
+    || containsBundle!(typeof(field));
+
+/**
+ * Default value of a parameter of `connect` which is passed by reference. Only the address is
+ * used.
+ */
+T missing(T) = T.init;
+
+/// Default value of all other parameters of `connect`.
+T notConnected(T)()
+{
+    T result;
+    eachValue!((ref element)
+    {
+        // The initial value of an enum is a constant.
+        element.handle = Handle.init;
+    })(result);
+    return result;
+}
+
+/// Called by `connect` for each port of the child.
+void connectPort(Port, size_t index, T)(ref T port, ref T argument, string file,
+    size_t line)
+{
+    static if (isPassedByReference!(Port.tupleof[index]))
+    {
+        if (&argument is &missing!T)
+        {
+            return;
+        }
+    }
+    else
+    {
+        bool isEmpty = true;
+        eachValue!((ref element)
+        {
+            isEmpty = isEmpty && element.handle.isEmpty;
+        })(argument);
+        if (isEmpty)
+        {
+            return;
+        }
+    }
+    static if (directionOf!(Port.tupleof[index]) == Direction.input)
+    {
+        assign(port, argument, file, line);
+    }
+    else
+    {
+        assign(argument, port, file, line);
     }
 }
 
