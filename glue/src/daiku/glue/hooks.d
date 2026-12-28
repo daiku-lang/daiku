@@ -52,6 +52,18 @@ void when(Value condition, scope void delegate() thenBody,
 void drive(Place place, Value value, SourceLocation location = SourceLocation.init)
 {
     const component = currentComponent;
+    foreach (ref scope_; current.frames[$ - 1].returns)
+    {
+        if (scope_.paths.any!(path => canCoincide(path, current.path)))
+        {
+            const statement = scope_.location;
+            current.report(text(describe(place), " is assigned after the conditional `return` at ",
+                statement.file, "(", statement.line, "). Move the condition to the assignment"),
+                location);
+            // The assignment still takes effect, so that it does not cause further errors.
+            break;
+        }
+    }
     bool isChildInput = false;
     bool canDrive = place.owner is component;
     if (auto port = cast(Port) place)
@@ -125,6 +137,13 @@ Sink ensure(ClockDomain domain, Value condition, string message,
     if (auto path = current.pathCondition)
     {
         condition = or(not(path), condition);
+    }
+    foreach (ref scope_; current.frames[$ - 1].returns)
+    {
+        if (scope_.returned !is null)
+        {
+            condition = or(scope_.returned, condition);
+        }
     }
     auto sink = currentComponent.addAssertion(domain, condition, message);
     sink.location = location;

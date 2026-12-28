@@ -48,6 +48,22 @@ package struct Condition
     Value combined;
 }
 
+/// The `return` statements of a function which is currently being executed.
+package struct ReturnScope
+{
+    // The number of conditions which enclose the call of the function.
+    size_t depth;
+
+    // True if one of the statements was reached. Null if there was none yet.
+    Value returned;
+
+    // The branches which contain the statements.
+    Branch[][] paths;
+
+    // Location of the first statement.
+    SourceLocation location;
+}
+
 package struct Frame
 {
     Component component;
@@ -55,6 +71,9 @@ package struct Frame
 
     // The branches of all conditions, starting with the outermost one.
     Branch[] path;
+
+    // Functions which contain a `return` in a branch, starting with the outermost one.
+    ReturnScope[] returns;
 }
 
 /**
