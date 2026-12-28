@@ -1,6 +1,14 @@
 /// List of all tests. The test runner reports an error if a test is missing.
 module circuits;
 
+import std.path : dirName;
+
+/// The directory which contains the groups.
+enum sourceDirectory = __FILE_FULL_PATH__.dirName;
+
+/// Directories which contain the tests.
+enum string[] groups = ["ir", "glue", "types"];
+
 /// Module names. The first part is the group, which is also the directory.
 enum string[] circuitNames = [
     "ir.and_gate",
