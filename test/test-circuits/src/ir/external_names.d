@@ -16,7 +16,7 @@ private class Receiver(uint width)
 Design build()
 {
     auto design = new Design();
-    auto top = design.addComponent("Receiver!8", (Receiver!8).mangleof);
+    auto top = design.addComponent("Receiver!8", Receiver!(8).mangleof);
     top.externalName = "receiver";
     auto domain = top.addClock();
 

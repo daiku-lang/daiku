@@ -41,7 +41,7 @@ unittest
 
         override void update()
         {
-            port.wrap = and(port.enable, eq(port.value, UInt!width.max));
+            port.wrap = and(port.enable, eq(port.value, UInt!(width).max));
             when(port.enable, {
                 port.value = addWrap(port.value, 1);
             });

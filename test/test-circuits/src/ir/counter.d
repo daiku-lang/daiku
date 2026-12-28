@@ -14,7 +14,7 @@ private class Counter(uint width)
 Design build()
 {
     auto design = new Design();
-    auto top = design.addComponent("Counter!8", (Counter!8).mangleof);
+    auto top = design.addComponent("Counter!8", Counter!(8).mangleof);
     auto domain = top.addClock();
     auto enable = top.addInput("enable", Scalar.boolean);
     auto value = top.addOutput("value", word);

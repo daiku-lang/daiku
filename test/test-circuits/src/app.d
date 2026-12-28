@@ -64,7 +64,7 @@ private Circuit[] allCircuits()
     Circuit[] result;
     static foreach (name; circuitNames)
     {
-        result ~= Circuit(name.replace(".", "/"), &imported!name.build);
+        result ~= Circuit(name.replace(".", "/"), &imported!(name).build);
     }
     return result;
 }

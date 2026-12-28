@@ -374,7 +374,7 @@ Bits!1 reduce(string operator, T)(T value, string file = __FILE__, size_t line =
             [node, (~T.fromNode(literalNode(T.hardwareType, 0, location))).read(location)],
             location);
     }
-    return Bits!1.fromNode(result);
+    return Bits!(1).fromNode(result);
 }
 
 /// Interpret the bits of a value as a signed number.
@@ -486,7 +486,7 @@ template isHardwareData(T)
     }
     else static if (is(T == struct))
     {
-        enum isHardwareData = Fields!T.length != 0 && allSatisfy!(.isHardwareData, Fields!T);
+        enum isHardwareData = Fields!(T).length != 0 && allSatisfy!(.isHardwareData, Fields!T);
     }
     else
     {
@@ -518,18 +518,18 @@ unittest
 // The types of the results.
 unittest
 {
-    static assert(is(typeof(multiply(UInt!8.init, UInt!4.init)) == UInt!12));
-    static assert(is(typeof(shiftLeft!2(Int!8.init)) == Int!10));
-    static assert(is(typeof(shiftRight!2(UInt!8.init)) == UInt!6));
-    static assert(is(typeof(shiftLeft(UInt!8.init, UInt!3.init)) == UInt!8));
-    static assert(is(typeof(slice!(0, 7)(UInt!8.init)) == Bits!7));
-    static assert(is(typeof(bit!3(UInt!8.init)) == Bits!1));
-    static assert(is(typeof(signed(Bits!8.init)) == Int!8));
-    static assert(is(typeof(as!(UInt!8)(Bits!8.init)) == UInt!8));
-    static assert(is(typeof(extend!10(Int!8.init)) == Int!10));
-    static assert(is(typeof(truncate!3(UInt!8.init)) == UInt!3));
-    static assert(is(typeof(select(Bool.init, UInt!8.init, 1)) == UInt!8));
-    static assert(is(typeof(addWrap(1, UInt!8.init)) == UInt!8));
+    static assert(is(typeof(multiply(UInt!(8).init, UInt!(4).init)) == UInt!12));
+    static assert(is(typeof(shiftLeft!2(Int!(8).init)) == Int!10));
+    static assert(is(typeof(shiftRight!2(UInt!(8).init)) == UInt!6));
+    static assert(is(typeof(shiftLeft(UInt!(8).init, UInt!(3).init)) == UInt!8));
+    static assert(is(typeof(slice!(0, 7)(UInt!(8).init)) == Bits!7));
+    static assert(is(typeof(bit!3(UInt!(8).init)) == Bits!1));
+    static assert(is(typeof(signed(Bits!(8).init)) == Int!8));
+    static assert(is(typeof(as!(UInt!8)(Bits!(8).init)) == UInt!8));
+    static assert(is(typeof(extend!10(Int!(8).init)) == Int!10));
+    static assert(is(typeof(truncate!3(UInt!(8).init)) == UInt!3));
+    static assert(is(typeof(select(Bool.init, UInt!(8).init, 1)) == UInt!8));
+    static assert(is(typeof(addWrap(1, UInt!(8).init)) == UInt!8));
 }
 
 // Operations which must not compile.
@@ -541,7 +541,7 @@ unittest
     Bool c;
 
     static assert(!__traits(compiles, eq(u, i)));
-    static assert(!__traits(compiles, eq(u, UInt!4.init)));
+    static assert(!__traits(compiles, eq(u, UInt!(4).init)));
     static assert(!__traits(compiles, eq(u, true)));
     static assert(!__traits(compiles, eq(c, 1)));
     static assert(!__traits(compiles, eq(1, 1)));

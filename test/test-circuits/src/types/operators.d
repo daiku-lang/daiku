@@ -62,7 +62,7 @@ final class Operators : Component
             extended = s.extend!12;
             truncated = b.truncate!4;
             converted = bits(s).as!(UInt!8);
-            chosen = select(or(p, a.bit!0.asBool), a, 3);
+            chosen = select(or(p, a.bit!(0).asBool), a, 3);
             comparisons[0] = eq(a, b);
             comparisons[1] = ne(a, 1);
             comparisons[2] = lt(a, b);
@@ -75,8 +75,8 @@ final class Operators : Component
             signedComparisons[3] = le(s, t);
             signedComparisons[4] = gt(s, t);
             signedComparisons[5] = ge(s, t);
-            wide = UInt!70.max;
-            lowest = Int!70.min;
+            wide = UInt!(70).max;
+            lowest = Int!(70).min;
         }
     }
 }

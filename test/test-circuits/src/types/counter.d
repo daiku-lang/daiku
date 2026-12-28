@@ -18,7 +18,7 @@ final class Counter(uint Width = 8) : Component
 
     override void update()
     {
-        port.wrap = and(port.enable, eq(port.value, UInt!Width.max));
+        port.wrap = and(port.enable, eq(port.value, UInt!(Width).max));
         when(port.enable, {
             port.value = addWrap(port.value, 1);
         });

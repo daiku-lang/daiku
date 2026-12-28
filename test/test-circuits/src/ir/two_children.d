@@ -14,7 +14,7 @@ private class Stage(uint width)
 /// A component which delays its input by one clock cycle.
 private Component addStage(Design design)
 {
-    auto stage = design.addComponent("Stage!8", (Stage!8).mangleof);
+    auto stage = design.addComponent("Stage!8", Stage!(8).mangleof);
     auto domain = stage.addClock();
     auto d = stage.addInput("d", word);
     auto q = stage.addOutput("q", word);

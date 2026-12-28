@@ -97,15 +97,15 @@ unittest
     import daiku;
 
     // Different types and widths can not be mixed.
-    static assert(!__traits(compiles, UInt!8.init + Int!8.init));
-    static assert(!__traits(compiles, UInt!8.init + UInt!4.init));
+    static assert(!__traits(compiles, UInt!(8).init + Int!(8).init));
+    static assert(!__traits(compiles, UInt!(8).init + UInt!(4).init));
 
     // The result of an addition is one bit wider.
-    static assert(is(typeof(UInt!8.init + UInt!8.init) == UInt!9));
-    static assert(is(typeof(UInt!8.init + 1) == UInt!9));
+    static assert(is(typeof(UInt!(8).init + UInt!(8).init) == UInt!9));
+    static assert(is(typeof(UInt!(8).init + 1) == UInt!9));
 
     // The left operand provides the upper bits.
-    static assert(is(typeof(Bits!3.init ~ UInt!5.init) == Bits!8));
+    static assert(is(typeof(Bits!(3).init ~ UInt!(5).init) == Bits!8));
 }
 
 /// True if `T` is one of the types in this module.
@@ -317,7 +317,7 @@ unittest
 
     static assert(!__traits(compiles, u = i));
     static assert(!__traits(compiles, u = b));
-    static assert(!__traits(compiles, u = UInt!7.init));
+    static assert(!__traits(compiles, u = UInt!(7).init));
     static assert(!__traits(compiles, u = c));
     static assert(!__traits(compiles, u = true));
     static assert(!__traits(compiles, c = 1));
