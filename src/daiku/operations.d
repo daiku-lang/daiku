@@ -372,14 +372,19 @@ UInt!(T.width) unsigned(T)(T value, string file = __FILE__, size_t line = __LINE
 
 /// Returns the bits of a value.
 Bits!(T.width) bits(T)(T value, string file = __FILE__, size_t line = __LINE__)
-    if (isVector!T || is(T == Bool))
+    if (isVector!T || is(T == Bool) || (is(T == enum) && isHardware!T))
 {
     return reinterpret!(typeof(return))(value, file, line);
 }
 
-/// Interpret bits as a value of type `T`, which needs to have the same width.
+/**
+ * Interpret bits as a value of type `T`, which needs to have the same width.
+ *
+ * If `T` is an enum, the bits are not verified. The result can therefore have a value which is
+ * not a member of the enum.
+ */
 T as(T, uint N)(Bits!N value, string file = __FILE__, size_t line = __LINE__)
-    if (isVector!T || is(T == Bool))
+    if (isVector!T || is(T == Bool) || (is(T == enum) && isHardware!T))
 {
     static assert(T.width == N,
         text(T.stringof, " does not have ", N, " bits"));
@@ -395,7 +400,7 @@ Bool asBool(Bits!1 value, string file = __FILE__, size_t line = __LINE__)
 private T reinterpret(T, U)(U value, string file, size_t line)
 {
     const location = locationOf(file, line);
-    return T.fromNode(reinterpreted(value.read(location), T.hardwareType, location));
+    return cast(T) T.fromNode(reinterpreted(value.read(location), T.hardwareType, location));
 }
 
 /// Give a value a different type of the same width.

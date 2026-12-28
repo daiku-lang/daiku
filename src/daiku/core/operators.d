@@ -4,6 +4,7 @@
 module daiku.core.operators;
 
 import std.conv : text;
+import std.traits : OriginalType;
 
 import daiku.core.types;
 import daiku.core.value;
@@ -29,11 +30,20 @@ package Bool negate(const Bool value, SourceLocation location)
 /**
  * Compare two values using an operator of D.
  *
- * One of them can also be a constant or a pattern.
+ * One of them can also be a constant or a pattern. If the values are enums, the compiler verifies
+ * that both have the same type.
  */
 package Bool compare(string op, A, B)(const A left, const B right, string file, size_t line)
 {
-    static if (is(A == Pattern!digits, string digits))
+    static if (is(A == enum))
+    {
+        return compare!op(cast(const OriginalType!A) left, right, file, line);
+    }
+    else static if (is(B == enum))
+    {
+        return compare!op(left, cast(const OriginalType!B) right, file, line);
+    }
+    else static if (is(A == Pattern!digits, string digits))
     {
         return comparePattern!(op, A)(right, file, line);
     }
