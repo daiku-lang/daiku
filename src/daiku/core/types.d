@@ -107,6 +107,93 @@ struct Bool
     }
 }
 
+/**
+ * A pattern which can be compared to a vector, see `bits`.
+ *
+ * Params:
+ *     digits = the digits of the pattern, starting with the highest bit
+ */
+struct Pattern(string digits)
+{
+    /// The number of bits.
+    enum uint width = digits.length;
+
+    // One for all bits which are compared.
+    package enum long mask = numberOf!(digit => digit != '-');
+
+    // The expected value of these bits.
+    package enum long value = numberOf!(digit => digit == '1');
+
+    private template numberOf(alias isOne)
+    {
+        enum long numberOf = {
+            long result = 0;
+            foreach (digit; digits)
+            {
+                result = result << 1 | isOne(digit);
+            }
+            return result;
+        }();
+    }
+}
+
+/**
+ * Binary constants and patterns.
+ *
+ * The number of digits determines the width. The character `_` is ignored. If there is a `-`, the
+ * result is a `Pattern`, which can only be used in a comparison or as the label of a `case`. It
+ * matches if all other bits are equal. Without a `-`, the result is a value of type `Bits`.
+ */
+template bits(string pattern)
+{
+    private enum string digits = {
+        string result;
+        foreach (digit; pattern)
+        {
+            assert(digit == '0' || digit == '1' || digit == '-' || digit == '_',
+                "a pattern can only contain `0`, `1`, `-` and `_`");
+            if (digit != '_')
+            {
+                result ~= digit;
+            }
+        }
+        return result;
+    }();
+    static assert(digits.length != 0, "a pattern needs at least one digit");
+    static assert(digits.length < 64, "patterns with more than 63 digits are not supported");
+
+    static if (hasWildcard(digits))
+    {
+        enum bits = Pattern!digits();
+    }
+    else
+    {
+        enum bits = Bits!(digits.length)(Pattern!(digits).value);
+    }
+}
+
+private bool hasWildcard(string digits)
+{
+    foreach (digit; digits)
+    {
+        if (digit == '-')
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+///
+unittest
+{
+    import daiku;
+
+    static assert(is(typeof(bits!"0000_0011") == Bits!8));
+    static assert(bits!("1--").width == 3);
+    static assert(!__traits(compiles, { Bits!3 value = bits!"1--"; }));
+}
+
 /// Clock signal. See `daiku.core.component.Clk`, which also contains a reset signal.
 @hardware
 struct ClockSignal

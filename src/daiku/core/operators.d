@@ -29,11 +29,35 @@ package Bool negate(const Bool value, SourceLocation location)
 /**
  * Compare two values using an operator of D.
  *
- * One of them can also be a constant.
+ * One of them can also be a constant or a pattern.
  */
 package Bool compare(string op, A, B)(const A left, const B right, string file, size_t line)
 {
-    return compareValues!op(left, right, file, line);
+    static if (is(A == Pattern!digits, string digits))
+    {
+        return comparePattern!(op, A)(right, file, line);
+    }
+    else static if (is(B == Pattern!digits, string digits))
+    {
+        return comparePattern!(op, B)(left, file, line);
+    }
+    else
+    {
+        return compareValues!op(left, right, file, line);
+    }
+}
+
+private Bool comparePattern(string op, P, T)(const T value, string file, size_t line)
+{
+    static assert(op == "==" || op == "!=", "a pattern can not be compared using `" ~ op ~ "`");
+    static assert(isVector!T && T.width == P.width,
+        text("a pattern with ", P.width, " digits can not be compared to ", T.stringof));
+    const location = locationOf(file, line);
+    enum type = Scalar.bits(P.width);
+    auto relevant = operate(Operation.and, type,
+        [value.read(location), literalNode(type, P.mask, location)], location);
+    return Bool.fromNode(operate(op == "==" ? Operation.equal : Operation.notEqual,
+        Scalar.boolean, [relevant, literalNode(type, P.value, location)], location));
 }
 
 private Bool compareValues(string op, A, B)(const A left, const B right, string file,
@@ -124,9 +148,11 @@ unittest
     static assert(is(typeof(u.opHardwareBinary!"=="(u)) == Bool));
     static assert(is(typeof(i.opHardwareBinary!">"(1)) == Bool));
     static assert(is(typeof(kept.opHardwareBinary!"<"(kept)) == Bool));
+    static assert(is(typeof(b.opHardwareBinary!"=="(bits!"1-------")) == Bool));
     static assert(is(typeof(c.opHardwareBinary!"&&"(true)) == Bool));
     static assert(is(typeof(i.opHardwareBinaryRight!"<"(1)) == Bool));
     static assert(is(typeof(kept.opHardwareBinaryRight!"<"(kept)) == Bool));
+    static assert(is(typeof(b.opHardwareBinaryRight!"=="(bits!"1-------")) == Bool));
     static assert(is(typeof(c.opHardwareBinaryRight!"&&"(true)) == Bool));
     static assert(is(typeof(c.opHardwareUnary!"!"()) == Bool));
     static assert(is(typeof(i.opHardwareShift!("<<", 2)()) == Int!10));
@@ -150,9 +176,12 @@ unittest
     static assert(!__traits(compiles, c.opHardwareBinary!"=="(1)));
     static assert(!__traits(compiles, b.opHardwareBinary!"<"(b)));
     static assert(!__traits(compiles, c.opHardwareBinary!"<"(c)));
+    static assert(!__traits(compiles, b.opHardwareBinary!"<"(bits!"1-------")));
+    static assert(!__traits(compiles, b.opHardwareBinary!"=="(bits!"1-")));
     static assert(!__traits(compiles, c.opHardwareBinary!"&&"(u)));
     static assert(!__traits(compiles, u.opHardwareBinary!"&&"(c)));
     static assert(!__traits(compiles, u.opHardwareBinaryRight!"=="(i)));
+    static assert(!__traits(compiles, b.opHardwareBinaryRight!"<"(bits!"1-------")));
     static assert(!__traits(compiles, u.opHardwareBinaryRight!"&&"(true)));
     static assert(!__traits(compiles, b.opHardwareUnary!"!"()));
     static assert(!__traits(compiles, u.opHardwareSlice!(4, 9)()));
