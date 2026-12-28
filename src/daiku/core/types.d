@@ -10,14 +10,17 @@
  * or as an operand. An error is reported if the constant can not be represented.
  *
  * Note:
- * Only operators which D allows to overload are provided by the types. All other
- * operations, such as comparisons, are functions in `daiku.operations`.
+ * Members whose names start with `opHardware` are used by the Daiku compiler. They implement
+ * operators which can not be overloaded in D, such as comparisons. Other types can also provide
+ * them.
  */
 module daiku.core.types;
 
-import std.traits : isIntegral;
+import std.conv : text;
+import std.traits : isIntegral, Unqual;
 
 import daiku.core.attribute;
+import daiku.core.operators;
 import daiku.core.value;
 import daiku.ir;
 
@@ -66,7 +69,7 @@ struct Int(uint N)
      * The result is one bit wider, as the negated minimum could not be represented
      * otherwise. For example, the range of `Int!8` is from -128 to 127.
      */
-    Int!(N + 1) opUnary(string op : "-")(string file = __FILE__, size_t line = __LINE__)
+    Int!(N + 1) opUnary(string op : "-")(string file = __FILE__, size_t line = __LINE__) const
     {
         const location = locationOf(file, line);
         alias Result = Int!(N + 1);
@@ -88,6 +91,12 @@ struct Bits(uint N)
 struct Bool
 {
     mixin HardwareValue!(Scalar.boolean);
+
+    /// Called by the compiler for `!value`.
+    Bool opHardwareUnary(string op : "!")(string file = __FILE__, size_t line = __LINE__) const
+    {
+        return negate(this, locationOf(file, line));
+    }
 }
 
 /// Clock signal. See `daiku.core.component.Clk`, which also contains a reset signal.
@@ -180,6 +189,10 @@ package template isLiteralFor(Target, T)
     }
 }
 
+/// True if a value of type `T` can be used where the hardware type `Target` is expected.
+package enum isOperandFor(Target, T) = is(immutable T == immutable Target)
+    || isLiteralFor!(Target, T);
+
 /// Functionality which is common to all hardware types.
 private mixin template HardwareValue(Scalar type)
 {
@@ -190,6 +203,9 @@ private mixin template HardwareValue(Scalar type)
 
     package(daiku) enum Scalar hardwareType = type;
     package Handle handle;
+
+    // In a const function, `typeof(this)` is also const.
+    private alias Self = typeof(this);
 
     /// Construct a constant.
     this(T)(T literal, string file = __FILE__, size_t line = __LINE__)
@@ -211,7 +227,7 @@ private mixin template HardwareValue(Scalar type)
         return result;
     }
 
-    package(daiku) Value read(SourceLocation location)
+    package(daiku) Value read(SourceLocation location) const
     {
         return handle.read(hardwareType, location);
     }
@@ -222,7 +238,7 @@ private mixin template HardwareValue(Scalar type)
      * If this value is a register or a port, the assignment is part of the circuit.
      * Otherwise, it only affects this variable.
      */
-    void opAssign(typeof(this) value, string file = __FILE__, size_t line = __LINE__)
+    void opAssign(const typeof(this) value, string file = __FILE__, size_t line = __LINE__)
     {
         const location = locationOf(file, line);
         handle.assign(hardwareType, value.read(location), location);
@@ -233,6 +249,34 @@ private mixin template HardwareValue(Scalar type)
         if (isLiteralFor!(typeof(this), T))
     {
         opAssign(typeof(this)(literal, file, line), file, line);
+    }
+
+    /// Called by the compiler for comparisons, such as `this < right`, and for `&&` and `||`.
+    Bool opHardwareBinary(string op, T)(T right, string file = __FILE__,
+        size_t line = __LINE__) const
+    {
+        static if (op == "&&" || op == "||")
+        {
+            return logical!op(this, right, file, line);
+        }
+        else
+        {
+            return compare!op(this, right, file, line);
+        }
+    }
+
+    /// Called by the compiler for the same operators if `left` does not support them.
+    Bool opHardwareBinaryRight(string op, T)(T left, string file = __FILE__,
+        size_t line = __LINE__) const
+    {
+        static if (op == "&&" || op == "||")
+        {
+            return logical!op(left, this, file, line);
+        }
+        else
+        {
+            return compare!op(left, this, file, line);
+        }
     }
 
     // Without these functions, D would compare the handles.
@@ -247,11 +291,43 @@ private mixin template HardwareValue(Scalar type)
     }
 }
 
-/// Operators of all vectors. Addition and subtraction are only defined for numbers.
+/// Operators of all vectors. Only numbers can be added and subtracted.
 private mixin template Operators(bool isNumber)
 {
+    /// Used by the compiler for `$` in an index or a slice.
+    enum size_t opHardwareDollar = N;
+
+    /// Called by the compiler for `this[index]`.
+    Bits!1 opHardwareIndex(uint index)(string file = __FILE__, size_t line = __LINE__) const
+    {
+        static assert(index < N, text("the index ", index, " is not valid for ", Self.stringof));
+        return slice!(index, index + 1)(this, file, line);
+    }
+
+    /// Called by the compiler for `this[low .. high]`.
+    Bits!(high - low) opHardwareSlice(uint low, uint high)(string file = __FILE__,
+        size_t line = __LINE__) const
+    {
+        return slice!(low, high)(this, file, line);
+    }
+
+    /// Called by the compiler for `this << count` and `this >> count`.
+    auto opHardwareShift(string op, uint count)(string file = __FILE__,
+        size_t line = __LINE__) const
+    {
+        static if (op == "<<")
+        {
+            return shiftLeftBy!count(this, file, line);
+        }
+        else
+        {
+            static assert(op == ">>", "`" ~ op ~ "` is not supported");
+            return shiftRightBy!count(this, file, line);
+        }
+    }
+
     /// Returns the value with all bits inverted.
-    typeof(this) opUnary(string op : "~")(string file = __FILE__, size_t line = __LINE__)
+    Self opUnary(string op : "~")(string file = __FILE__, size_t line = __LINE__) const
     {
         const location = locationOf(file, line);
         auto result = not(read(location));
@@ -260,17 +336,17 @@ private mixin template Operators(bool isNumber)
     }
 
     /// Bitwise operators. Both operands need the same type.
-    typeof(this) opBinary(string op, T)(T right, string file = __FILE__, size_t line = __LINE__)
+    Self opBinary(string op, T)(T right, string file = __FILE__, size_t line = __LINE__) const
         if (op == "&" || op == "|" || op == "^")
     {
         enum operation = op == "&" ? Operation.and : op == "|" ? Operation.or : Operation.xor;
         const location = locationOf(file, line);
         return fromNode(operate(operation, hardwareType,
-            [read(location), toOperand!(typeof(this))(right, op, file, line)], location));
+            [read(location), toOperand!(Self, op)(right, file, line)], location));
     }
 
     /// Concatenates two vectors. This value provides the upper bits of the result.
-    auto opBinary(string op : "~", T)(T right, string file = __FILE__, size_t line = __LINE__)
+    auto opBinary(string op : "~", T)(T right, string file = __FILE__, size_t line = __LINE__) const
         if (isHardware!T && !is(T == Bool) && !is(T == ClockSignal))
     {
         const location = locationOf(file, line);
@@ -280,35 +356,57 @@ private mixin template Operators(bool isNumber)
     }
 
     /// Add or subtract two numbers. The result is one bit wider than the operands.
-    auto opBinary(string op, T)(T right, string file = __FILE__, size_t line = __LINE__)
+    auto opBinary(string op, T)(T right, string file = __FILE__, size_t line = __LINE__) const
         if (isNumber && (op == "+" || op == "-"))
     {
         const location = locationOf(file, line);
-        alias Result = Resized!(typeof(this), N + 1);
+        alias Result = Resized!(Self, N + 1);
         return Result.fromNode(widened(op == "+" ? Operation.add : Operation.sub,
             Result.hardwareType, read(location),
-            toOperand!(typeof(this))(right, op, file, line), location));
+            toOperand!(Self, op)(right, file, line), location));
     }
 
     /// Operators with a constant as the left operand.
-    auto opBinaryRight(string op, T)(T left, string file = __FILE__, size_t line = __LINE__)
-        if (op != "~" && isLiteralFor!(typeof(this), T))
+    auto opBinaryRight(string op, T)(T left, string file = __FILE__, size_t line = __LINE__) const
+        if (op != "~" && isLiteralFor!(Self, T))
     {
-        return typeof(this)(left, file, line).opBinary!op(this, file, line);
+        return Self(left, file, line).opBinary!op(this, file, line);
     }
 }
 
-/// Convert an operand to the type which is required by the other operand.
-package(daiku) Value toOperand(T, U)(U operand, string operation, string file, size_t line)
+/// The hardware type of an operation whose operands can also be constants.
+package(daiku) template OperandType(string name, A, B)
 {
-    static if (is(U == T))
+    static if (isHardware!A)
+    {
+        alias OperandType = Unqual!A;
+    }
+    else
+    {
+        static assert(isHardware!B, "`" ~ name ~ "` needs at least one hardware value, not "
+            ~ A.stringof ~ " and " ~ B.stringof);
+        alias OperandType = Unqual!B;
+    }
+}
+
+/**
+ * Convert an operand to the type which is required by the other operand.
+ *
+ * Params:
+ *     T = the required type
+ *     name = the operator or the function, which is used for error messages
+ */
+package(daiku) Value toOperand(T, string name, U)(U operand, string file, size_t line)
+{
+    static if (is(immutable U == immutable T))
     {
         return operand.read(locationOf(file, line));
     }
     else
     {
-        static assert(isLiteralFor!(T, U), "both operands need the same type, not "
-            ~ T.stringof ~ " and " ~ U.stringof);
+        static assert(isLiteralFor!(T, U), "`" ~ name
+            ~ "` needs two operands of the same type, not " ~ T.stringof ~ " and "
+            ~ Unqual!(U).stringof);
         return T(operand, file, line).read(locationOf(file, line));
     }
 }
@@ -340,9 +438,21 @@ unittest
 
     static assert(!__traits(compiles, { if (c) {} }));
     static assert(!__traits(compiles, { if (u) {} }));
-    static assert(!__traits(compiles, u == u));
-    static assert(!__traits(compiles, u != 1));
-    static assert(!__traits(compiles, u < u));
+    version (Daiku)
+    {
+        static assert(is(typeof(u == u) == Bool) && is(typeof(u < 1) == Bool));
+        static assert(!__traits(compiles, u == i));
+        static assert(!__traits(compiles, b < b));
+        static assert(!__traits(compiles, u && c));
+        static assert(!__traits(compiles, !u));
+    }
+    else
+    {
+        // The operators can not be overloaded in D, and must not compare the handles.
+        static assert(!__traits(compiles, u == u));
+        static assert(!__traits(compiles, u != 1));
+        static assert(!__traits(compiles, u < u));
+    }
     static assert(!__traits(compiles, u += u));
     static assert(!__traits(compiles, u &= u));
     static assert(!__traits(compiles, u++));

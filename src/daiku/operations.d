@@ -89,27 +89,12 @@ private Bool compare(string name, Operation unsignedOperation, Operation signedO
     // Only the comparisons for equality do not depend on the sign.
     static if (unsignedOperation != signedOperation)
     {
-        static assert(isNumber!T, name ~ " needs numbers, not " ~ T.stringof);
+        static assert(isNumber!T, "`" ~ name ~ "` needs numbers, not " ~ T.stringof);
     }
     enum operation = is(T == Int!N, uint N) ? signedOperation : unsignedOperation;
     return Bool.fromNode(operate(operation, Scalar.boolean, [
-        toOperand!T(left, name, file, line), toOperand!T(right, name, file, line),
+        toOperand!(T, name)(left, file, line), toOperand!(T, name)(right, file, line),
     ], locationOf(file, line)));
-}
-
-/// The hardware type of an operation whose operands can also be constants.
-private template OperandType(string name, A, B)
-{
-    static if (isHardware!A)
-    {
-        alias OperandType = A;
-    }
-    else
-    {
-        static assert(isHardware!B, name ~ " needs at least one hardware value, not "
-            ~ A.stringof ~ " and " ~ B.stringof);
-        alias OperandType = B;
-    }
 }
 
 /**
@@ -129,7 +114,7 @@ auto select(A, B)(Bool condition, A whenTrue, B whenFalse, string file = __FILE_
     alias T = OperandType!("select", A, B);
     return T.fromNode(operate(Operation.mux, T.hardwareType, [
         condition.read(location),
-        toOperand!T(whenTrue, "select", file, line), toOperand!T(whenFalse, "select", file, line),
+        toOperand!(T, "select")(whenTrue, file, line), toOperand!(T, "select")(whenFalse, file, line),
     ], location));
 }
 
@@ -230,9 +215,9 @@ private auto wrapping(string name, Operation operation, A, B)(A left, B right, s
     size_t line)
 {
     alias T = OperandType!(name, A, B);
-    static assert(isNumber!T, name ~ " needs numbers, not " ~ T.stringof);
+    static assert(isNumber!T, "`" ~ name ~ "` needs numbers, not " ~ T.stringof);
     return T.fromNode(operate(operation, T.hardwareType, [
-        toOperand!T(left, name, file, line), toOperand!T(right, name, file, line),
+        toOperand!(T, name)(left, file, line), toOperand!(T, name)(right, file, line),
     ], locationOf(file, line)));
 }
 
@@ -333,12 +318,6 @@ Bits!(high - low) slice(uint low, uint high, T)(T value, string file = __FILE__,
     const location = locationOf(file, line);
     return Bits!(high - low).fromNode(
         extracted(value.read(location), low, Scalar.bits(high - low), location));
-}
-
-/// Extract the bits starting at `low`. The number of bits is determined by the type.
-private Value extracted(Value value, uint low, Scalar type, SourceLocation location)
-{
-    return operate(Operation.extract, type, [value], location, low);
 }
 
 /// Returns a single bit.

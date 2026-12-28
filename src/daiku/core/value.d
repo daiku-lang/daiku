@@ -57,6 +57,8 @@ struct Handle
     package void setNode(Value node)
     {
         variable = Variable.of(node);
+        // The initial value of an enum is a constant.
+        isLiteral = false;
     }
 
     /// Make this the handle of a constant.
@@ -85,7 +87,13 @@ struct Handle
     }
 
     /// Returns the current value.
-    package Value read(Scalar type, SourceLocation location)
+    package Value read(Scalar type, SourceLocation location) const
+    {
+        // Reading a value does not modify it, but the graph is not const.
+        return (cast(Handle*) &this).readValue(type, location);
+    }
+
+    private Value readValue(Scalar type, SourceLocation location)
     {
         if (isWriteOnly)
         {
@@ -184,4 +192,10 @@ package(daiku) Value widened(Operation operation, Scalar type, Value left, Value
 {
     return operate(operation, type,
         [extended(left, type, location), extended(right, type, location)], location);
+}
+
+/// Extract the bits starting at `low`. The number of bits is determined by the type.
+package(daiku) Value extracted(Value value, uint low, Scalar type, SourceLocation location)
+{
+    return operate(Operation.extract, type, [value], location, low);
 }
